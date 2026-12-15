@@ -8,6 +8,7 @@ import 'core/auth_controller.dart';
 import 'core/providers.dart';
 import 'core/push_service.dart';
 import 'core/ui.dart';
+import 'features/analytics/analytics_screen.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/cameras/cameras_screen.dart';
 import 'features/cameras/live_camera_screen.dart';
@@ -68,6 +69,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/cameras', builder: (_, _) => const CamerasScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
@@ -157,6 +161,8 @@ class _Shell extends ConsumerWidget {
           ),
           const NavigationDestination(
               icon: Icon(Icons.videocam_outlined), selectedIcon: Icon(Icons.videocam), label: 'Cameras'),
+          const NavigationDestination(
+              icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Analytics'),
           const NavigationDestination(
               icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Settings'),
         ],

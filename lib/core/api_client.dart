@@ -113,6 +113,19 @@ class VisionGuardApi {
     return list.map((e) => CameraInfo.fromJson(Map<String, dynamic>.from(e))).toList();
   }
 
+  /// Targets shown in the analytics performance table. Falls back to the
+  /// backend's defaults if settings can't be read.
+  Future<PerformanceTargets> getPerformanceTargets() async {
+    try {
+      final r = await _dio.get('/settings');
+      return r.data is Map
+          ? PerformanceTargets.fromSettings(Map<String, dynamic>.from(r.data))
+          : const PerformanceTargets();
+    } on DioException {
+      return const PerformanceTargets();
+    }
+  }
+
   Future<void> startCamera(String id) => _dio.post('/cameras/$id/start');
   Future<void> stopCamera(String id) => _dio.post('/cameras/$id/stop');
 }

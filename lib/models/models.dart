@@ -177,12 +177,31 @@ class CameraInfo {
       );
 }
 
+/// One point of the backend's recent-confidence trend (last 15 events).
+class ConfidencePoint {
+  ConfidencePoint({required this.eventType, required this.confidence, required this.time});
+  final String eventType;
+
+  /// 0..1
+  final double confidence;
+  final DateTime time;
+
+  factory ConfidencePoint.fromJson(Map<String, dynamic> j) => ConfidencePoint(
+        eventType: _s(j['event_type']) ?? 'unknown',
+        confidence: _d(j['confidence']).clamp(0.0, 1.0),
+        time: _epoch(_d(j['created_at'])),
+      );
+}
+
 class EventStats {
   EventStats({
     required this.totalEvents,
     required this.byType,
     required this.bySeverity,
     required this.avgConfidence,
+    this.confidenceHistory = const [],
+    this.avgProcessingDelay = 0,
+    this.falsePositiveRate = 0,
   });
   final int totalEvents;
   final Map<String, int> byType;
@@ -190,6 +209,15 @@ class EventStats {
   /// Counts of events that are not yet resolved, per severity.
   final Map<String, int> bySeverity;
   final double avgConfidence;
+
+  /// Oldest first.
+  final List<ConfidencePoint> confidenceHistory;
+
+  /// Average camera-to-database delay of the last 50 events, in seconds.
+  final double avgProcessingDelay;
+
+  /// Percent of events below 50% confidence (the backend's false-positive proxy).
+  final double falsePositiveRate;
 
   int get openTotal => bySeverity.values.fold(0, (a, b) => a + b);
 
@@ -202,7 +230,40 @@ class EventStats {
         bySeverity:
             _map(j['by_severity']).map((k, v) => MapEntry(k.toLowerCase(), _i(v))),
         avgConfidence: _d(j['avg_confidence']),
+        confidenceHistory: _list(j['confidence_history']).map(ConfidencePoint.fromJson).toList(),
+        avgProcessingDelay: _d(j['avg_processing_delay']),
+        falsePositiveRate: _d(j['false_positive_rate']),
       );
+}
+
+/// Performance targets from the backend's settings (`cameras` section).
+class PerformanceTargets {
+  const PerformanceTargets({
+    this.latencyMs = 500,
+    this.fpsCap = 15,
+    this.memoryGb = 8,
+    this.falsePositiveRate = 5,
+  });
+  final double latencyMs;
+  final double fpsCap;
+  final double memoryGb;
+  final double falsePositiveRate;
+
+  factory PerformanceTargets.fromSettings(Map<String, dynamic> settings) {
+    final c = _map(settings['cameras']);
+    const d = PerformanceTargets();
+    double pick(String key, double fallback) {
+      final v = _d(c[key], fallback);
+      return v > 0 ? v : fallback;
+    }
+
+    return PerformanceTargets(
+      latencyMs: pick('targetLatencyMs', d.latencyMs),
+      fpsCap: pick('globalFpsTarget', d.fpsCap),
+      memoryGb: pick('targetMemoryGb', d.memoryGb),
+      falsePositiveRate: pick('targetFalsePositiveRate', d.falsePositiveRate),
+    );
+  }
 }
 
 class ComponentState {
@@ -219,6 +280,8 @@ class SystemStatus {
     required this.memoryUsedGb,
     required this.memoryTotalGb,
     required this.components,
+    this.runningCameras = 0,
+    this.processingFps = 0,
   });
   final String status;
   final double uptimeSeconds;
@@ -227,17 +290,33 @@ class SystemStatus {
   final double memoryTotalGb;
   final List<ComponentState> components;
 
-  factory SystemStatus.fromJson(Map<String, dynamic> j) => SystemStatus(
-        status: _s(j['status']) ?? 'unknown',
-        uptimeSeconds: _d(j['uptime_seconds']),
-        cpuUsage: _d(j['cpu_usage']),
-        memoryUsedGb: _d(j['memory_used_gb']),
-        memoryTotalGb: _d(j['memory_total_gb']),
-        components: _map(j['components']).entries.map((e) {
-          final c = _map(e.value);
-          return ComponentState(_s(c['name']) ?? e.key, _s(c['status']) ?? 'unknown');
-        }).toList(),
-      );
+  /// Enabled cameras that are producing frames.
+  final int runningCameras;
+
+  /// Sum of the actual FPS of running cameras.
+  final double processingFps;
+
+  factory SystemStatus.fromJson(Map<String, dynamic> j) {
+    final comps = _map(j['components']);
+    final camMap = _map(_map(_map(comps['cameras'])['details'])['cameras']);
+    final running = camMap.values
+        .map(_map)
+        .where((c) => c['is_running'] == true && c['enabled'] == true)
+        .toList();
+    return SystemStatus(
+      status: _s(j['status']) ?? 'unknown',
+      uptimeSeconds: _d(j['uptime_seconds']),
+      cpuUsage: _d(j['cpu_usage']),
+      memoryUsedGb: _d(j['memory_used_gb']),
+      memoryTotalGb: _d(j['memory_total_gb']),
+      components: comps.entries.map((e) {
+        final c = _map(e.value);
+        return ComponentState(_s(c['name']) ?? e.key, _s(c['status']) ?? 'unknown');
+      }).toList(),
+      runningCameras: running.length,
+      processingFps: running.fold(0.0, (sum, c) => sum + _d(c['fps_actual'])),
+    );
+  }
 }
 
 /// One live detection box. `bbox` is [x1, y1, x2, y2] in 640x640 model space.
