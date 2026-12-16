@@ -3,27 +3,27 @@ import 'package:material_ui/material_ui.dart';
 
 // ---------------------------------------------------------------- theme --
 
-/// The web dashboard's palette (visionguard-dashboard-29/src/index.css),
-/// converted from its HSL variables so the app and the site look the same.
+/// "Modern dark security" palette: near-black surfaces so camera footage and
+/// alert colours carry the screen, as in professional surveillance apps.
 abstract final class VG {
-  static const background = Color(0xFF1A212D); // --background
-  static const sidebar = Color(0xFF171C27); // --sidebar-background
-  static const card = Color(0xFF222A3A); // --card
-  static const popover = Color(0xFF1E2533); // --popover
-  static const muted = Color(0xFF2D3443); // --muted, --input
-  static const secondary = Color(0xFF333B4C); // --secondary, --border
-  static const accent = Color(0xFF394356); // --accent
-  static const foreground = Color(0xFFF8FAFC); // --foreground
-  static const mutedForeground = Color(0xFF8594AD); // --muted-foreground
-  static const sidebarForeground = Color(0xFFA3AFC2); // --sidebar-foreground
-  static const primary = Color(0xFF0DA2E7); // --primary (cyan)
-  static const red = Color(0xFFEF4343); // --destructive, critical, active, offline
-  static const amber = Color(0xFFF59F0A); // high, acknowledged
-  static const green = Color(0xFF16A249); // low, resolved, online
-  static const purple = Color(0xFFAF57DB); // --chart-5
-  static const blue = Color(0xFF60A5FA); // dashboard's officer badge (blue-400)
+  static const background = Color(0xFF0A0C0F); // app canvas
+  static const sidebar = Color(0xFF0E1014); // nav bar, headers
+  static const card = Color(0xFF14171C); // cards, tiles
+  static const popover = Color(0xFF1A1E24); // sheets, dialogs, menus
+  static const muted = Color(0xFF20242B); // inputs, tracks, placeholders
+  static const secondary = Color(0xFF272C34); // borders, dividers
+  static const accent = Color(0xFF323843); // pressed / selected surfaces
+  static const foreground = Color(0xFFF2F4F7);
+  static const mutedForeground = Color(0xFF8A929F);
+  static const sidebarForeground = Color(0xFFAEB5C0);
+  static const primary = Color(0xFF2EA8F5); // brand cyan, used sparingly
+  static const red = Color(0xFFFF4D4F); // critical, active, offline
+  static const amber = Color(0xFFFFAA2C); // high, acknowledged
+  static const green = Color(0xFF2CD478); // low, resolved, online
+  static const purple = Color(0xFFB57BEE);
+  static const blue = Color(0xFF6BB2FF);
 
-  static const radius = 12.0; // --radius: 0.75rem
+  static const radius = 14.0;
 }
 
 ThemeData buildTheme(Brightness _) {
@@ -31,7 +31,7 @@ ThemeData buildTheme(Brightness _) {
     brightness: Brightness.dark,
     primary: VG.primary,
     onPrimary: VG.background,
-    primaryContainer: Color(0xFF0B3A52),
+    primaryContainer: Color(0xFF0D3450),
     onPrimaryContainer: VG.foreground,
     secondary: VG.sidebarForeground,
     onSecondary: VG.background,
@@ -70,11 +70,11 @@ ThemeData buildTheme(Brightness _) {
       centerTitle: false,
       titleTextStyle: const TextStyle(
         fontFamily: 'Inter',
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.4,
         color: VG.foreground,
       ),
-      shape: const Border(bottom: BorderSide(color: VG.secondary)),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
@@ -89,17 +89,18 @@ ThemeData buildTheme(Brightness _) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: VG.sidebar,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: VG.primary.withValues(alpha: 0.16),
-      height: 68,
+      indicatorColor: VG.accent,
+      height: 66,
+      elevation: 0,
       iconTheme: WidgetStateProperty.resolveWith(
-        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? VG.primary : VG.sidebarForeground),
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? VG.foreground : VG.mutedForeground),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
           fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
-          color: s.contains(WidgetState.selected) ? VG.primary : VG.sidebarForeground,
+          color: s.contains(WidgetState.selected) ? VG.foreground : VG.mutedForeground,
         ),
       ),
     ),
@@ -156,9 +157,7 @@ ThemeData buildTheme(Brightness _) {
       thumbColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? VG.foreground : VG.mutedForeground,
       ),
-      trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? VG.primary : VG.muted,
-      ),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? VG.primary : VG.muted),
       trackOutlineColor: const WidgetStatePropertyAll(VG.secondary),
     ),
     dialogTheme: DialogThemeData(
@@ -231,11 +230,8 @@ String eventLabel(String type) {
   return titleCase(type.replaceAll('_', ' '));
 }
 
-String titleCase(String s) => s
-    .split(' ')
-    .where((w) => w.isNotEmpty)
-    .map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase())
-    .join(' ');
+String titleCase(String s) =>
+    s.split(' ').where((w) => w.isNotEmpty).map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
 
 // ------------------------------------------------------------ formatting --
 
@@ -302,8 +298,7 @@ class StatusPill extends StatelessWidget {
   const StatusPill(this.status, {super.key});
   final String status;
   @override
-  Widget build(BuildContext context) =>
-      Pill(titleCase(status), color: statusColor(status), icon: Icons.circle);
+  Widget build(BuildContext context) => Pill(titleCase(status), color: statusColor(status), icon: Icons.circle);
 }
 
 /// Full-area message for empty lists and errors, with an optional retry.
@@ -336,11 +331,7 @@ class MessageView extends StatelessWidget {
             ],
             if (onRetry != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
+              OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
             ],
           ],
         ),

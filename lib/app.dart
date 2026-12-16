@@ -52,11 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         builder: (_, s) => _BottomSafe(IncidentDetailScreen(id: s.pathParameters['id']!)),
       ),
-      GoRoute(
-        path: '/users',
-        parentNavigatorKey: _rootKey,
-        builder: (_, _) => const _BottomSafe(UsersScreen()),
-      ),
+      GoRoute(path: '/users', parentNavigatorKey: _rootKey, builder: (_, _) => const _BottomSafe(UsersScreen())),
       GoRoute(
         path: '/camera/:id',
         parentNavigatorKey: _rootKey,
@@ -168,44 +164,41 @@ class _Shell extends ConsumerWidget {
 
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: active > 0,
-              label: Text('$active'),
-              child: const Icon(Icons.warning_amber),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: VG.secondary)),
+        ),
+        child: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.dashboard_outlined),
+              selectedIcon: Icon(Icons.dashboard),
+              label: 'Home',
             ),
-            selectedIcon: Badge(
-              isLabelVisible: active > 0,
-              label: Text('$active'),
-              child: const Icon(Icons.warning),
+            NavigationDestination(
+              icon: Badge(isLabelVisible: active > 0, label: Text('$active'), child: const Icon(Icons.warning_amber)),
+              selectedIcon: Badge(isLabelVisible: active > 0, label: Text('$active'), child: const Icon(Icons.warning)),
+              label: 'Incidents',
             ),
-            label: 'Incidents',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.videocam_outlined),
-            selectedIcon: Icon(Icons.videocam),
-            label: 'Cameras',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Analytics',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
-        ],
+            const NavigationDestination(
+              icon: Icon(Icons.videocam_outlined),
+              selectedIcon: Icon(Icons.videocam),
+              label: 'Cameras',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights),
+              label: 'Analytics',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
+          ],
+        ),
       ),
     );
   }
