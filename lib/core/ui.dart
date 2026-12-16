@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -214,12 +215,24 @@ Color statusColor(String status) => switch (status) {
   _ => VG.mutedForeground,
 };
 
-IconData eventIcon(String type) {
+/// Recognisable symbol for each alert type: a gun, a falling person, a flame.
+FaIconData eventIconData(String type) {
   final t = type.toLowerCase();
-  if (t.contains('fire') || t.contains('smoke')) return Icons.local_fire_department;
-  if (t.contains('fall')) return Icons.personal_injury;
-  if (t.contains('weapon') || t.contains('gun') || t.contains('knife')) return Icons.gpp_bad;
-  return Icons.warning_amber_rounded;
+  if (t.contains('fire') || t.contains('smoke')) return FontAwesomeIcons.fire;
+  if (t.contains('fall')) return FontAwesomeIcons.personFalling;
+  if (t.contains('weapon') || t.contains('gun') || t.contains('knife')) return FontAwesomeIcons.gun;
+  return FontAwesomeIcons.triangleExclamation;
+}
+
+/// The alert-type symbol, sized to sit alongside Material icons of [size].
+class EventIcon extends StatelessWidget {
+  const EventIcon(this.type, {super.key, this.size = 24, this.color});
+  final String type;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => FaIcon(eventIconData(type), size: size * 0.86, color: color);
 }
 
 String eventLabel(String type) {

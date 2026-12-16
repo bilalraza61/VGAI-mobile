@@ -140,7 +140,7 @@ class _Header extends StatelessWidget {
             color: color.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(eventIcon(inc.eventType), color: color, size: 28),
+          child: Center(child: EventIcon(inc.eventType, color: color, size: 28)),
         ),
         const SizedBox(width: 14),
         Expanded(

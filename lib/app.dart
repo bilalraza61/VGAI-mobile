@@ -215,7 +215,7 @@ class _Shell extends ConsumerWidget {
           duration: const Duration(seconds: 8),
           content: Row(
             children: [
-              Icon(eventIcon(e.eventType), color: Colors.white),
+              EventIcon(e.eventType, color: Colors.white),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
