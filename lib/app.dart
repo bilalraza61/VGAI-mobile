@@ -65,24 +65,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _Shell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/incidents',
-              builder: (_, s) => IncidentsScreen(initialStatus: s.uri.queryParameters['status']),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/cameras', builder: (_, _) => const CamerasScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
-          ]),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/incidents',
+                builder: (_, s) => IncidentsScreen(initialStatus: s.uri.queryParameters['status']),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/cameras', builder: (_, _) => const CamerasScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen())],
+          ),
         ],
       ),
     ],
@@ -140,9 +142,9 @@ class _BottomSafe extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: VG.background,
-        child: SafeArea(top: false, left: false, right: false, child: child),
-      );
+    color: VG.background,
+    child: SafeArea(top: false, left: false, right: false, child: child),
+  );
 }
 
 /// Bottom navigation, the open-alerts badge, and in-app banners for new incidents.
@@ -171,20 +173,38 @@ class _Shell extends ConsumerWidget {
         onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
         destinations: [
           const NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Home'),
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Home',
+          ),
           NavigationDestination(
             icon: Badge(
-                isLabelVisible: active > 0, label: Text('$active'), child: const Icon(Icons.warning_amber)),
+              isLabelVisible: active > 0,
+              label: Text('$active'),
+              child: const Icon(Icons.warning_amber),
+            ),
             selectedIcon: Badge(
-                isLabelVisible: active > 0, label: Text('$active'), child: const Icon(Icons.warning)),
+              isLabelVisible: active > 0,
+              label: Text('$active'),
+              child: const Icon(Icons.warning),
+            ),
             label: 'Incidents',
           ),
           const NavigationDestination(
-              icon: Icon(Icons.videocam_outlined), selectedIcon: Icon(Icons.videocam), label: 'Cameras'),
+            icon: Icon(Icons.videocam_outlined),
+            selectedIcon: Icon(Icons.videocam),
+            label: 'Cameras',
+          ),
           const NavigationDestination(
-              icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Analytics'),
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights),
+            label: 'Analytics',
+          ),
           const NavigationDestination(
-              icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Settings'),
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Settings',
+          ),
         ],
       ),
     );
@@ -195,23 +215,29 @@ class _Shell extends ConsumerWidget {
     if (messenger == null) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: severityColor(e.severity),
-        duration: const Duration(seconds: 8),
-        content: Row(children: [
-          Icon(eventIcon(e.eventType), color: Colors.white),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text('${e.severity.toUpperCase()}: ${eventLabel(e.eventType)} on ${e.cameraId}',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: severityColor(e.severity),
+          duration: const Duration(seconds: 8),
+          content: Row(
+            children: [
+              Icon(eventIcon(e.eventType), color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '${e.severity.toUpperCase()}: ${eventLabel(e.eventType)} on ${e.cameraId}',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
           ),
-        ]),
-        action: SnackBarAction(
-          label: 'VIEW',
-          textColor: Colors.white,
-          onPressed: () => ref.read(routerProvider).push('/incident/${e.id}'),
+          action: SnackBarAction(
+            label: 'VIEW',
+            textColor: Colors.white,
+            onPressed: () => ref.read(routerProvider).push('/incident/${e.id}'),
+          ),
         ),
-      ));
+      );
   }
 }

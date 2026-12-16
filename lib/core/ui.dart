@@ -69,7 +69,11 @@ ThemeData buildTheme(Brightness _) {
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: const TextStyle(
-          fontFamily: 'Inter', fontSize: 20, fontWeight: FontWeight.w700, color: VG.foreground),
+        fontFamily: 'Inter',
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: VG.foreground,
+      ),
       shape: const Border(bottom: BorderSide(color: VG.secondary)),
     ),
     cardTheme: CardThemeData(
@@ -87,15 +91,17 @@ ThemeData buildTheme(Brightness _) {
       surfaceTintColor: Colors.transparent,
       indicatorColor: VG.primary.withValues(alpha: 0.16),
       height: 68,
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-            color: s.contains(WidgetState.selected) ? VG.primary : VG.sidebarForeground,
-          )),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
-            color: s.contains(WidgetState.selected) ? VG.primary : VG.sidebarForeground,
-          )),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? VG.primary : VG.sidebarForeground),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+          color: s.contains(WidgetState.selected) ? VG.primary : VG.sidebarForeground,
+        ),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -148,9 +154,11 @@ ThemeData buildTheme(Brightness _) {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? VG.foreground : VG.mutedForeground),
+        (s) => s.contains(WidgetState.selected) ? VG.foreground : VG.mutedForeground,
+      ),
       trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? VG.primary : VG.muted),
+        (s) => s.contains(WidgetState.selected) ? VG.primary : VG.muted,
+      ),
       trackOutlineColor: const WidgetStatePropertyAll(VG.secondary),
     ),
     dialogTheme: DialogThemeData(
@@ -185,10 +193,7 @@ ThemeData buildTheme(Brightness _) {
     ),
     dividerTheme: const DividerThemeData(color: VG.secondary, space: 1, thickness: 1),
     listTileTheme: const ListTileThemeData(iconColor: VG.mutedForeground),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: VG.primary,
-      linearTrackColor: VG.muted,
-    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: VG.primary, linearTrackColor: VG.muted),
     badgeTheme: const BadgeThemeData(backgroundColor: VG.red, textColor: VG.foreground),
   );
 }
@@ -197,18 +202,18 @@ ThemeData buildTheme(Brightness _) {
 
 /// Same mapping as the dashboard's severity colours.
 Color severityColor(String severity) => switch (severity.toLowerCase()) {
-      'critical' => VG.red,
-      'high' => VG.amber,
-      'medium' => VG.primary,
-      _ => VG.green,
-    };
+  'critical' => VG.red,
+  'high' => VG.amber,
+  'medium' => VG.primary,
+  _ => VG.green,
+};
 
 Color statusColor(String status) => switch (status) {
-      'active' => VG.red,
-      'acknowledged' => VG.amber,
-      'resolved' => VG.green,
-      _ => VG.mutedForeground,
-    };
+  'active' => VG.red,
+  'acknowledged' => VG.amber,
+  'resolved' => VG.green,
+  _ => VG.mutedForeground,
+};
 
 IconData eventIcon(String type) {
   final t = type.toLowerCase();
@@ -272,12 +277,16 @@ class Pill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 10, color: color), const SizedBox(width: 4)],
-        Text(label,
-            style: TextStyle(
-                color: color, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 10, color: color), const SizedBox(width: 4)],
+          Text(
+            label,
+            style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.3),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -286,8 +295,7 @@ class SeverityPill extends StatelessWidget {
   const SeverityPill(this.severity, {super.key});
   final String severity;
   @override
-  Widget build(BuildContext context) =>
-      Pill(severity.toUpperCase(), color: severityColor(severity));
+  Widget build(BuildContext context) => Pill(severity.toUpperCase(), color: severityColor(severity));
 }
 
 class StatusPill extends StatelessWidget {
@@ -300,13 +308,7 @@ class StatusPill extends StatelessWidget {
 
 /// Full-area message for empty lists and errors, with an optional retry.
 class MessageView extends StatelessWidget {
-  const MessageView({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.message,
-    this.onRetry,
-  });
+  const MessageView({super.key, required this.icon, required this.title, this.message, this.onRetry});
   final IconData icon;
   final String title;
   final String? message;
@@ -318,23 +320,30 @@ class MessageView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 48, color: VG.mutedForeground.withValues(alpha: 0.6)),
-          const SizedBox(height: 12),
-          Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
-          if (message != null) ...[
-            const SizedBox(height: 6),
-            Text(message!,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: VG.mutedForeground.withValues(alpha: 0.6)),
+            const SizedBox(height: 12),
+            Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            if (message != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                message!,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
           ],
-          if (onRetry != null) ...[
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-                onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
-          ],
-        ]),
+        ),
       ),
     );
   }
@@ -344,9 +353,11 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
   final scheme = Theme.of(context).colorScheme;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: error ? scheme.error : null,
-      behavior: SnackBarBehavior.floating,
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? scheme.error : null,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
 }

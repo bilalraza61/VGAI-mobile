@@ -157,9 +157,11 @@ class _MjpegViewState extends State<MjpegView> {
               ? const CircularProgressIndicator()
               : Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Feed unavailable, retrying…\n$_error',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  child: Text(
+                    'Feed unavailable, retrying…\n$_error',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
                 ),
         ),
       );
@@ -169,10 +171,13 @@ class _MjpegViewState extends State<MjpegView> {
       child: Center(
         child: AspectRatio(
           aspectRatio: _aspect ?? 16 / 9,
-          child: Stack(fit: StackFit.expand, children: [
-            Image.memory(_frame!, gaplessPlayback: true, fit: BoxFit.fill),
-            ?widget.overlay,
-          ]),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(_frame!, gaplessPlayback: true, fit: BoxFit.fill),
+              ?widget.overlay,
+            ],
+          ),
         ),
       ),
     );

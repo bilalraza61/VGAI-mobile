@@ -23,11 +23,12 @@ Stream<Map<String, dynamic>> sseJsonStream(Uri uri, {String? Function()? token})
       retryDelay = const Duration(seconds: 2);
 
       final buffer = StringBuffer();
-      await for (final line in response.stream
-          .transform(utf8.decoder)
-          .transform(const LineSplitter())
-          // The backend pushes every 1.5 s; silence means the link is dead.
-          .timeout(const Duration(seconds: 15))) {
+      await for (final line
+          in response.stream
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())
+              // The backend pushes every 1.5 s; silence means the link is dead.
+              .timeout(const Duration(seconds: 15))) {
         if (line.startsWith('data:')) {
           buffer.write(line.substring(5).trimLeft());
         } else if (line.isEmpty && buffer.isNotEmpty) {

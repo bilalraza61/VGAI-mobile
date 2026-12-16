@@ -24,20 +24,26 @@ class _AuthScaffold extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const AppLogo(),
-                const SizedBox(height: 24),
-                Text(title,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AppLogo(),
+                  const SizedBox(height: 24),
+                  Text(
+                    title,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Text(subtitle,
+                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    subtitle,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                const SizedBox(height: 28),
-                child,
-              ]),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 28),
+                  child,
+                ],
+              ),
             ),
           ),
         ),
@@ -60,9 +66,7 @@ class AppLogo extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(color: VG.primary.withValues(alpha: 0.35)),
-          boxShadow: [
-            BoxShadow(color: VG.primary.withValues(alpha: 0.25), blurRadius: size * 0.4),
-          ],
+          boxShadow: [BoxShadow(color: VG.primary.withValues(alpha: 0.25), blurRadius: size * 0.4)],
         ),
         child: ClipRRect(
           borderRadius: radius,
@@ -120,53 +124,61 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Form(
         key: _form,
         child: AutofillGroup(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                  labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
-              validator: _validateEmail,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _password,
-              obscureText: _obscure,
-              autofillHints: const [AutofillHints.password],
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: 'Password',
-                prefixIcon: const Icon(Icons.lock_outline),
-                suffixIcon: IconButton(
-                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                  onPressed: () => setState(() => _obscure = !_obscure),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+                validator: _validateEmail,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _password,
+                obscureText: _obscure,
+                autofillHints: const [AutofillHints.password],
+                onFieldSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                  ),
+                ),
+                validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => context.push('/forgot-password'),
+                  child: const Text('Forgot password?'),
                 ),
               ),
-              validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => context.push('/forgot-password'),
-                child: const Text('Forgot password?'),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      )
+                    : const Text('Sign in'),
               ),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(
-                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : const Text('Sign in'),
-            ),
-            const SizedBox(height: 16),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('No account?'),
-              TextButton(onPressed: () => context.push('/register'), child: const Text('Request access')),
-            ]),
-          ]),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('No account?'),
+                  TextButton(onPressed: () => context.push('/register'), child: const Text('Request access')),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -193,9 +205,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await ref
-          .read(authProvider)
-          .register(name: _name.text, email: _email.text, password: _password.text);
+      await ref.read(authProvider).register(name: _name.text, email: _email.text, password: _password.text);
       if (mounted) setState(() => _done = true);
     } catch (e) {
       if (mounted) showSnack(context, describeError(e), error: true);
@@ -217,7 +227,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (_done) {
       return _AuthScaffold(
         title: 'Request sent',
-        subtitle: 'Confirm your email if asked, then wait for an administrator to approve '
+        subtitle:
+            'Confirm your email if asked, then wait for an administrator to approve '
             'your account in the VisionGuard dashboard.',
         child: FilledButton(onPressed: () => context.go('/login'), child: const Text('Back to sign in')),
       );
@@ -227,40 +238,41 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       subtitle: 'An administrator must approve new accounts',
       child: Form(
         key: _form,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TextFormField(
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-                labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)),
-            validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null,
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-                labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
-            validator: _validateEmail,
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _password,
-            obscureText: true,
-            decoration: const InputDecoration(
-                labelText: 'Password', prefixIcon: Icon(Icons.lock_outline)),
-            validator: (v) =>
-                (v == null || v.length < 8) ? 'Use at least 8 characters' : null,
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox(
-                    width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                : const Text('Create account'),
-          ),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Full name',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+              validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+              validator: _validateEmail,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline)),
+              validator: (v) => (v == null || v.length < 8) ? 'Use at least 8 characters' : null,
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : const Text('Create account'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -305,26 +317,28 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       title: 'Reset password',
       subtitle: _sent
           ? 'If an account exists for that email, a reset link is on its way. '
-              'Open it to set a new password, then sign in here.'
+                'Open it to set a new password, then sign in here.'
           : 'We will email you a link to set a new password',
       child: _sent
           ? FilledButton(onPressed: () => context.go('/login'), child: const Text('Back to sign in'))
           : Form(
               key: _form,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                TextFormField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                      labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
-                  validator: _validateEmail,
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: const Text('Send reset link'),
-                ),
-              ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: Icon(Icons.mail_outline),
+                    ),
+                    validator: _validateEmail,
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(onPressed: _busy ? null : _submit, child: const Text('Send reset link')),
+                ],
+              ),
             ),
     );
   }
@@ -340,18 +354,22 @@ class PendingApprovalScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     return _AuthScaffold(
       title: auth.profileError != null ? 'Account problem' : 'Waiting for approval',
-      subtitle: auth.profileError ??
+      subtitle:
+          auth.profileError ??
           'Your account (${auth.profile?.email ?? ''}) is not active yet. '
               'Ask an administrator to approve it in the VisionGuard dashboard.',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        FilledButton.icon(
-          onPressed: auth.loadProfile,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Check again'),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton(onPressed: auth.signOut, child: const Text('Sign out')),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: auth.loadProfile,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Check again'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: auth.signOut, child: const Text('Sign out')),
+        ],
+      ),
     );
   }
 }
@@ -360,12 +378,11 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            AppLogo(size: 72),
-            SizedBox(height: 24),
-            CircularProgressIndicator(),
-          ]),
-        ),
-      );
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [AppLogo(size: 72), SizedBox(height: 24), CircularProgressIndicator()],
+      ),
+    ),
+  );
 }

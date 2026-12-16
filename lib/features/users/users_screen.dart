@@ -15,11 +15,11 @@ const userRoles = <String, String>{
 };
 
 Color roleColor(String role) => switch (role) {
-      'admin' => VG.red,
-      'manager' => VG.primary,
-      'officer' => VG.blue,
-      _ => VG.mutedForeground,
-    };
+  'admin' => VG.red,
+  'manager' => VG.primary,
+  'officer' => VG.blue,
+  _ => VG.mutedForeground,
+};
 
 /// All rows of the shared `profiles` table. Who may read and change them is
 /// enforced by Supabase (row-level security and the trigger in
@@ -62,19 +62,19 @@ enum UserFilter { all, pending, active }
 /// Pending approval first, then by name.
 List<UserProfile> filterUsers(List<UserProfile> users, UserFilter filter, String query) {
   final q = query.trim().toLowerCase();
-  final list = users.where((u) {
-    final matches = q.isEmpty || u.name.toLowerCase().contains(q) || u.email.toLowerCase().contains(q);
-    final inFilter = switch (filter) {
-      UserFilter.all => true,
-      UserFilter.pending => !u.isActive,
-      UserFilter.active => u.isActive,
-    };
-    return matches && inFilter;
-  }).toList()
-    ..sort((a, b) {
-      if (a.isActive != b.isActive) return a.isActive ? 1 : -1;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
+  final list =
+      users.where((u) {
+        final matches = q.isEmpty || u.name.toLowerCase().contains(q) || u.email.toLowerCase().contains(q);
+        final inFilter = switch (filter) {
+          UserFilter.all => true,
+          UserFilter.pending => !u.isActive,
+          UserFilter.active => u.isActive,
+        };
+        return matches && inFilter;
+      }).toList()..sort((a, b) {
+        if (a.isActive != b.isActive) return a.isActive ? 1 : -1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
   return list;
 }
 
@@ -110,22 +110,28 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            Wrap(spacing: 8, children: [
-              for (final f in UserFilter.values)
-                ChoiceChip(
-                  label: Text(switch (f) {
-                    UserFilter.all => 'All ${all.length}',
-                    UserFilter.pending => 'Waiting $pending',
-                    UserFilter.active => 'Active ${all.length - pending}',
-                  }),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
-                ),
-            ]),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final f in UserFilter.values)
+                  ChoiceChip(
+                    label: Text(switch (f) {
+                      UserFilter.all => 'All ${all.length}',
+                      UserFilter.pending => 'Waiting $pending',
+                      UserFilter.active => 'Active ${all.length - pending}',
+                    }),
+                    selected: _filter == f,
+                    onSelected: (_) => setState(() => _filter = f),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             ...users.when(
               loading: () => const [
-                Padding(padding: EdgeInsets.only(top: 100), child: Center(child: CircularProgressIndicator())),
+                Padding(
+                  padding: EdgeInsets.only(top: 100),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
               ],
               error: (e, _) => [
                 Padding(
@@ -203,37 +209,53 @@ class _UserTileState extends ConsumerState<_UserTile> {
         ),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            CircleAvatar(
-              backgroundColor: roleColor(u.role).withValues(alpha: 0.2),
-              child: Text(u.name.isEmpty ? '?' : u.name[0].toUpperCase(),
-                  style: TextStyle(color: roleColor(u.role), fontWeight: FontWeight.w700)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.isMe ? '${u.name} (you)' : u.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-                Text(u.email,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                const SizedBox(height: 6),
-                Wrap(spacing: 6, children: [
-                  Pill(titleCase(u.role), color: roleColor(u.role)),
-                  Pill(u.isActive ? 'Active' : 'Waiting for approval',
-                      color: u.isActive ? VG.green : VG.amber,
-                      icon: Icons.circle),
-                ]),
-              ]),
-            ),
-            if (!u.isActive && !widget.isMe)
-              _approving
-                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                  : FilledButton.tonal(onPressed: _approve, child: const Text('Approve'))
-            else
-              const Icon(Icons.chevron_right),
-          ]),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: roleColor(u.role).withValues(alpha: 0.2),
+                child: Text(
+                  u.name.isEmpty ? '?' : u.name[0].toUpperCase(),
+                  style: TextStyle(color: roleColor(u.role), fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.isMe ? '${u.name} (you)' : u.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      u.email,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        Pill(titleCase(u.role), color: roleColor(u.role)),
+                        Pill(
+                          u.isActive ? 'Active' : 'Waiting for approval',
+                          color: u.isActive ? VG.green : VG.amber,
+                          icon: Icons.circle,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (!u.isActive && !widget.isMe)
+                _approving
+                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                    : FilledButton.tonal(onPressed: _approve, child: const Text('Approve'))
+              else
+                const Icon(Icons.chevron_right),
+            ],
+          ),
         ),
       ),
     );
@@ -308,55 +330,63 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text('Edit user', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          Text(widget.user.email, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Name'),
-          ),
-          const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Active'),
-            subtitle: Text(_active ? 'Can sign in and use VisionGuard' : 'Blocked until approved'),
-            value: _active,
-            onChanged: locked ? null : (v) => setState(() => _active = v),
-          ),
-          const Divider(),
-          Text('Role', style: theme.textTheme.titleSmall),
-          RadioGroup<String>(
-            groupValue: _role,
-            onChanged: (v) {
-              if (!locked && v != null) setState(() => _role = v);
-            },
-            child: Column(children: [
-              for (final e in userRoles.entries)
-                RadioListTile<String>(
-                  value: e.key,
-                  enabled: !locked,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(titleCase(e.key)),
-                  subtitle: Text(e.value),
-                ),
-            ]),
-          ),
-          if (locked)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('You can\'t change your own role or status. Ask another admin.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Edit user', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Text(widget.user.email, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Name'),
             ),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Save'),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Active'),
+              subtitle: Text(_active ? 'Can sign in and use VisionGuard' : 'Blocked until approved'),
+              value: _active,
+              onChanged: locked ? null : (v) => setState(() => _active = v),
+            ),
+            const Divider(),
+            Text('Role', style: theme.textTheme.titleSmall),
+            RadioGroup<String>(
+              groupValue: _role,
+              onChanged: (v) {
+                if (!locked && v != null) setState(() => _role = v);
+              },
+              child: Column(
+                children: [
+                  for (final e in userRoles.entries)
+                    RadioListTile<String>(
+                      value: e.key,
+                      enabled: !locked,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(titleCase(e.key)),
+                      subtitle: Text(e.value),
+                    ),
+                ],
+              ),
+            ),
+            if (locked)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'You can\'t change your own role or status. Ask another admin.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: _saving
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }

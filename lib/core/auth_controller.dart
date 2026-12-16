@@ -76,11 +76,7 @@ class AuthController extends ChangeNotifier {
 
   /// New accounts are always `viewer` and `inactive` until an admin approves them
   /// in the web dashboard (the database trigger enforces the status).
-  Future<void> register({
-    required String name,
-    required String email,
-    required String password,
-  }) async {
+  Future<void> register({required String name, required String email, required String password}) async {
     final res = await _auth.signUp(
       email: email.trim(),
       password: password,
