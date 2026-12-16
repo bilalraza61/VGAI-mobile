@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
-import '../../core/auth_controller.dart';
 import '../../core/providers.dart';
 import '../../core/ui.dart';
 import '../../models/models.dart';
+import '../notifications/notifications_screen.dart';
 import '../../widgets/camera_tile.dart';
 import '../../widgets/connection_banner.dart';
 import '../../widgets/incident_tile.dart';
@@ -156,15 +156,13 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _TopBar extends ConsumerWidget {
+class _TopBar extends StatelessWidget {
   const _TopBar({required this.connected, required this.offline});
   final bool connected;
   final bool offline;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(authProvider).displayName.trim();
-    final initial = name.isEmpty ? '?' : name[0].toUpperCase();
+  Widget build(BuildContext context) {
     final (label, color) = connected
         ? ('Live', VG.green)
         : offline
@@ -200,18 +198,7 @@ class _TopBar extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => context.go('/settings'),
-              child: CircleAvatar(
-                radius: 16,
-                backgroundColor: VG.accent,
-                child: Text(
-                  initial,
-                  style: const TextStyle(color: VG.foreground, fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
+            const NotificationBell(),
           ],
         ),
       ),
@@ -334,8 +321,8 @@ class _StatusCard extends StatelessWidget {
       context: context,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + sheetBottomInset(sheetContext)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

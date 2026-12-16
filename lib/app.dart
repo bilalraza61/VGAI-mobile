@@ -8,6 +8,7 @@ import 'core/auth_controller.dart';
 import 'core/providers.dart';
 import 'core/push_service.dart';
 import 'core/ui.dart';
+import 'features/notifications/notifications_screen.dart';
 import 'features/analytics/analytics_screen.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/cameras/cameras_screen.dart';
@@ -53,6 +54,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => _BottomSafe(IncidentDetailScreen(id: s.pathParameters['id']!)),
       ),
       GoRoute(path: '/users', parentNavigatorKey: _rootKey, builder: (_, _) => const _BottomSafe(UsersScreen())),
+      GoRoute(
+        path: '/notifications',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const _BottomSafe(NotificationsScreen()),
+      ),
       GoRoute(
         path: '/camera/:id',
         parentNavigatorKey: _rootKey,
