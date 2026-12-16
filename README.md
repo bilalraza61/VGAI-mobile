@@ -69,6 +69,9 @@ flutter run --dart-define-from-file=env.json
 ```
 In VS Code, the included launch configuration already passes this flag.
 
+### 5. iPhone (optional)
+The iPhone app is built on a Codemagic cloud Mac and installed through TestFlight, with no cable or Mac needed. `codemagic.yaml` holds the build; see [docs/ios-testflight.md](docs/ios-testflight.md) for the one-time setup (it needs an Apple Developer account).
+
 ## Security
 
 - **Every backend request is authenticated.** The app sends the user's Supabase access token: on REST calls, the live stream, and backend-served images and clips. The backend verifies the token and the user's role on every route.
@@ -110,5 +113,5 @@ lib/
 ## Known limitations
 
 - **Live view** plays HTTP MJPEG feeds only, such as the IP Webcam app. RTSP and video-file cameras show a message instead.
-- **iOS push** needs an Apple developer account and APNs key. Android is the tested target.
+- **iPhone** builds are set up (Codemagic + TestFlight) but not yet tested on a device. iOS push also needs an APNs key and `FIREBASE_IOS_APP_ID`. Android is the tested target.
 - **Push uses one FCM topic.** Someone who pulls the Firebase config out of the APK could subscribe and see alert titles, but no incident data. The fix is per-device FCM tokens registered through an authenticated API.

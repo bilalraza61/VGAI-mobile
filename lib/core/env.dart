@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Build-time configuration, supplied with
 /// `flutter run --dart-define-from-file=env.json` (see env.example.json).
 class Env {
@@ -10,6 +12,15 @@ class Env {
 
   static const firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');
   static const firebaseAppId = String.fromEnvironment('FIREBASE_APP_ID');
+
+  /// Firebase gives the iPhone app its own app ID. Leave empty to keep push
+  /// off on iPhone (it also needs an APNs key in Firebase, which requires a
+  /// paid Apple Developer account).
+  static const firebaseIosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
+
+  /// The Firebase app ID for the platform this build runs on.
+  static String get platformFirebaseAppId =>
+      defaultTargetPlatform == TargetPlatform.iOS ? firebaseIosAppId : firebaseAppId;
   static const firebaseSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
   static const firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
 
@@ -20,7 +31,7 @@ class Env {
 
   static bool get hasFirebase =>
       firebaseApiKey.isNotEmpty &&
-      firebaseAppId.isNotEmpty &&
+      platformFirebaseAppId.isNotEmpty &&
       firebaseSenderId.isNotEmpty &&
       firebaseProjectId.isNotEmpty;
 }

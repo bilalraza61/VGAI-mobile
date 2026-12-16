@@ -1,0 +1,69 @@
+# Codemagic CI: builds the iPhone app on a cloud Mac and uploads it to TestFlight.
+# One-time setup (Apple account, API key, app config): docs/ios-testflight.md
+#
+# Builds start manually from the Codemagic dashboard (no automatic triggers),
+# so free build minutes are only used when you ask for a build.
+
+workflows:
+  ios-testflight:
+    name: iPhone → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    integrations:
+      # App Store Connect API key added under Team settings → Integrations.
+      # Give the key the "App Manager" role, not "Admin".
+      app_store_connect: VisionGuard App Store Connect
+
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        # Encrypted variable group created in Codemagic. It holds ENV_JSON:
+        # the full contents of env.json (Supabase URL + anon key, API_URL, ...).
+        - vgai_app_config
+      vars:
+        # The numeric "Apple ID" of the app in App Store Connect
+        # (App Information → General Information). Replace before the first build.
+        APP_STORE_APPLE_ID: "0000000000"
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.visionguard.vgaiMobile
+
+    scripts:
+      - name: Write app config from the encrypted variable
+        script: |
+          if [ -z "$ENV_JSON" ]; then
+            echo "ENV_JSON is missing: add it to the vgai_app_config group in Codemagic."
+            exit 1
+          fi
+          printf '%s' "$ENV_JSON" > env.json
+
+      - name: Get packages
+        script: flutter pub get
+
+      - name: Run tests
+        script: flutter test
+
+      - name: Set up code signing
+        script: xcode-project use-profiles
+
+      - name: Build the iPhone app
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          flutter build ipa --release \
+            --dart-define-from-file=env.json \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+
+      - name: Remove app config from the build machine
+        script: rm -f env.json
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
