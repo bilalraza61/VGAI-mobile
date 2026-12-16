@@ -70,7 +70,9 @@ flutter run --dart-define-from-file=env.json
 In VS Code, the included launch configuration already passes this flag.
 
 ### 5. iPhone (optional)
-The iPhone app is built on a Codemagic cloud Mac and installed through TestFlight, with no cable or Mac needed. `codemagic.yaml` holds the build; see [docs/ios-testflight.md](docs/ios-testflight.md) for the one-time setup (it needs an Apple Developer account).
+The iPhone app is built on a Codemagic cloud Mac (`codemagic.yaml`), so no Mac is needed. Two ways to install it:
+- **Free, on your own iPhone:** unsigned build + Sideloadly with a normal Apple ID. Re-install every 7 days. See [docs/ios-sideload.md](docs/ios-sideload.md).
+- **TestFlight, no cable, shareable:** needs the Apple Developer Program ($99/year). See [docs/ios-testflight.md](docs/ios-testflight.md).
 
 ## Security
 
