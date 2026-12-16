@@ -102,10 +102,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
               if (profile?.canHandleIncidents ?? false)
                 _Actions(incident: inc, busy: _busy, onAcknowledge: _acknowledge, onResolve: _resolve)
               else
-                const Text(
-                  'Your role (viewer) can see incidents but not act on them.',
-                  textAlign: TextAlign.center,
-                ),
+                const Text('Your role (viewer) can see incidents but not act on them.', textAlign: TextAlign.center),
               const SizedBox(height: 14),
               _DetailsCard(inc),
               const SizedBox(height: 20),
@@ -136,10 +133,7 @@ class _Header extends StatelessWidget {
         Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(14),
-          ),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
           child: Center(child: EventIcon(inc.eventType, color: color, size: 28)),
         ),
         const SizedBox(width: 14),
@@ -394,12 +388,7 @@ class _DetailsCard extends StatelessWidget {
 }
 
 class _Actions extends StatelessWidget {
-  const _Actions({
-    required this.incident,
-    required this.busy,
-    required this.onAcknowledge,
-    required this.onResolve,
-  });
+  const _Actions({required this.incident, required this.busy, required this.onAcknowledge, required this.onResolve});
   final Incident incident;
   final bool busy;
   final VoidCallback onAcknowledge;
@@ -497,12 +486,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
 // ----------------------------------------------------------------- notes --
 
 class _NotesSection extends ConsumerStatefulWidget {
-  const _NotesSection({
-    required this.incidentId,
-    required this.canWrite,
-    required this.busy,
-    required this.onAdd,
-  });
+  const _NotesSection({required this.incidentId, required this.canWrite, required this.busy, required this.onAdd});
   final String incidentId;
   final bool canWrite;
   final bool busy;
