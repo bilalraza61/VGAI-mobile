@@ -353,6 +353,15 @@ class MessageView extends StatelessWidget {
   }
 }
 
+/// Space a bottom sheet needs below its content: the keyboard when it is open,
+/// otherwise the system navigation bar (the app draws edge to edge, so sheets
+/// would otherwise sit behind the 3-button bar).
+double sheetBottomInset(BuildContext context) {
+  final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+  final navBar = MediaQuery.viewPaddingOf(context).bottom;
+  return keyboard > navBar ? keyboard : navBar;
+}
+
 void showSnack(BuildContext context, String message, {bool error = false}) {
   final scheme = Theme.of(context).colorScheme;
   ScaffoldMessenger.of(context)
