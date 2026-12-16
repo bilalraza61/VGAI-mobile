@@ -39,16 +39,22 @@ class LiveCameraScreen extends ConsumerWidget {
           child: cam.isHttpStream
               ? MjpegView(url: cam.source, overlay: _BoxOverlay(boxes: boxes))
               : const ColoredBox(
-                  color: Colors.black,
+                  color: VG.sidebar,
                   child: Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'This camera uses RTSP or a video file, which the app cannot '
-                        'play yet. Only HTTP MJPEG feeds are supported.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white70),
-                      ),
+                      padding: EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.videocam_off_outlined, size: 36, color: VG.mutedForeground),
+                        SizedBox(height: 10),
+                        Text('Live view not available in the app',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: VG.foreground, fontWeight: FontWeight.w600)),
+                        SizedBox(height: 4),
+                        Text('This camera streams over RTSP or from a video file. '
+                            'Open it in the web dashboard to watch it live.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: VG.mutedForeground, fontSize: 12.5)),
+                      ]),
                     ),
                   ),
                 ),
@@ -58,7 +64,7 @@ class LiveCameraScreen extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Pill(cam.isOnline ? 'AI processing on' : 'AI processing off',
-                  color: cam.isOnline ? const Color(0xFF30A46C) : Colors.grey),
+                  color: cam.isOnline ? VG.green : VG.mutedForeground),
               const SizedBox(width: 8),
               if (boxes.isNotEmpty)
                 Pill('${boxes.length} live detection${boxes.length == 1 ? '' : 's'}',
@@ -122,9 +128,9 @@ class _Box extends StatelessWidget {
   final LiveBox box;
 
   Color get _color => switch (box.model) {
-        'fire' => severityColor('high'),
-        'fall' => severityColor('medium'),
-        _ => severityColor('critical'),
+        'fire' => VG.amber,
+        'fall' => VG.purple,
+        _ => VG.red,
       };
 
   @override

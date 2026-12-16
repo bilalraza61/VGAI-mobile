@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The web dashboard's background and sidebar colours. -->
+    <color name="vg_background">#1A212D</color>
+    <color name="vg_navigation">#171C27</color>
+</resources>

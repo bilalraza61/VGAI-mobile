@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- VisionGuard is always dark, matching the web dashboard (navy #1A212D). -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:statusBarColor">@color/vg_background</item>
+        <item name="android:navigationBarColor">@color/vg_navigation</item>
+        <!-- Android 12+ system splash: the logo on navy. -->
+        <item name="android:windowSplashScreenBackground">@color/vg_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/vg_background</item>
+        <item name="android:statusBarColor">@color/vg_background</item>
+        <item name="android:navigationBarColor">@color/vg_navigation</item>
+    </style>
+</resources>

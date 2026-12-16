@@ -49,6 +49,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
 
   Future<void> _resolve() async {
     final result = await showModalBottomSheet<(String, String)>(
+      useSafeArea: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -90,7 +91,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
         data: (inc) => RefreshIndicator(
           onRefresh: () async => _refreshAll(),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
               _Header(inc),
               const SizedBox(height: 14),
@@ -362,7 +363,7 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (incident.isResolved) {
-      return const Center(child: Pill('This incident is closed', color: Color(0xFF30A46C)));
+      return const Center(child: Pill('This incident is closed', color: VG.green));
     }
     return Row(children: [
       if (incident.isActive) ...[

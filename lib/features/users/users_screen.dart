@@ -15,10 +15,10 @@ const userRoles = <String, String>{
 };
 
 Color roleColor(String role) => switch (role) {
-      'admin' => const Color(0xFFE5484D),
-      'manager' => const Color(0xFF2F6BFF),
-      'officer' => const Color(0xFF0090FF),
-      _ => Colors.grey,
+      'admin' => VG.red,
+      'manager' => VG.primary,
+      'officer' => VG.blue,
+      _ => VG.mutedForeground,
     };
 
 /// All rows of the shared `profiles` table. Who may read and change them is
@@ -100,7 +100,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(usersProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             TextField(
               onChanged: (v) => setState(() => _query = v),
@@ -195,6 +195,7 @@ class _UserTileState extends ConsumerState<_UserTile> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => showModalBottomSheet<void>(
+          useSafeArea: true,
           context: context,
           isScrollControlled: true,
           showDragHandle: true,
@@ -221,7 +222,7 @@ class _UserTileState extends ConsumerState<_UserTile> {
                 Wrap(spacing: 6, children: [
                   Pill(titleCase(u.role), color: roleColor(u.role)),
                   Pill(u.isActive ? 'Active' : 'Waiting for approval',
-                      color: u.isActive ? const Color(0xFF30A46C) : const Color(0xFFFFB224),
+                      color: u.isActive ? VG.green : VG.amber,
                       icon: Icons.circle),
                 ]),
               ]),

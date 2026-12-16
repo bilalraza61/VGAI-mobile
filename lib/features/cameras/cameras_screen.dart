@@ -38,7 +38,7 @@ class CamerasScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Cameras')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           const ConnectionBanner(),
           if (cams == null && live.value?.error == null)
@@ -76,7 +76,7 @@ class _CameraCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final online = cam.isOnline;
-    final color = online ? const Color(0xFF30A46C) : Colors.grey;
+    final color = online ? VG.green : VG.mutedForeground;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(

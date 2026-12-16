@@ -28,7 +28,7 @@ class AnalyticsScreen extends ConsumerWidget {
           ref.invalidate(performanceTargetsProvider);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             const ConnectionBanner(),
             if (snap == null && live.value?.error == null)
@@ -122,8 +122,8 @@ class _SummaryGrid extends StatelessWidget {
     final tiles = [
       _Tile('Total detections', '${stats.totalEvents}', Icons.insights, scheme.primary),
       _Tile('Avg confidence', stats.totalEvents == 0 ? '–' : percent(stats.avgConfidence),
-          Icons.verified_outlined, scheme.tertiary),
-      _Tile('Open incidents', '${stats.openTotal}', Icons.pending_actions, severityColor('medium')),
+          Icons.verified_outlined, VG.green),
+      _Tile('Open incidents', '${stats.openTotal}', Icons.pending_actions, VG.amber),
       _Tile('Open critical', '${stats.bySeverity['critical'] ?? 0}', Icons.error_outline,
           severityColor('critical')),
     ];
@@ -290,7 +290,7 @@ class _ConfidenceChart extends StatelessWidget {
             values: points.map((p) => p.confidence).toList(),
             line: theme.colorScheme.primary,
             grid: theme.colorScheme.outlineVariant,
-            threshold: severityColor('medium'),
+            threshold: VG.amber,
             label: small ?? const TextStyle(fontSize: 10),
           ),
         ),
@@ -413,14 +413,14 @@ List<PerformanceMetric> buildPerformanceMetrics(
     PerformanceMetric(
       'Latency',
       '< ${t.latencyMs.toStringAsFixed(0)} ms',
-      idle ? 'Idle' : latencyMs > 0 ? '${latencyMs.toStringAsFixed(0)} ms' : 'No events yet',
+      idle ? '–' : latencyMs > 0 ? '${latencyMs.toStringAsFixed(0)} ms' : 'No events yet',
       idle || latencyMs == 0 ? MetricHealth.idle : within(latencyMs, t.latencyMs, 4),
       'Camera to database, last 50 events',
     ),
     PerformanceMetric(
       'Processing FPS',
       '≤ ${t.fpsCap.toStringAsFixed(0)} cap',
-      idle ? 'Idle' : fps == 0 ? 'No frames' : fps.toStringAsFixed(1),
+      idle ? '–' : fps == 0 ? 'No frames' : fps.toStringAsFixed(1),
       idle ? MetricHealth.idle : within(fps, t.fpsCap, 1.2),
       'Frames per second across all cameras',
     ),
@@ -439,7 +439,7 @@ List<PerformanceMetric> buildPerformanceMetrics(
     PerformanceMetric(
       'False positives',
       '< ${t.falsePositiveRate.toStringAsFixed(1)}%',
-      idle ? 'Idle' : '${fpr.toStringAsFixed(1)}%',
+      idle ? '–' : '${fpr.toStringAsFixed(1)}%',
       idle ? MetricHealth.idle : within(fpr, t.falsePositiveRate, 3),
       'Detections under 50% confidence',
     ),
@@ -453,10 +453,10 @@ class _PerformanceTable extends StatelessWidget {
   final PerformanceTargets targets;
 
   Color _color(MetricHealth h) => switch (h) {
-        MetricHealth.good => const Color(0xFF30A46C),
-        MetricHealth.warning => const Color(0xFFFFB224),
-        MetricHealth.critical => const Color(0xFFE5484D),
-        MetricHealth.idle => Colors.grey,
+        MetricHealth.good => VG.green,
+        MetricHealth.warning => VG.amber,
+        MetricHealth.critical => VG.red,
+        MetricHealth.idle => VG.mutedForeground,
       };
 
   @override

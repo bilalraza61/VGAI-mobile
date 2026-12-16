@@ -65,7 +65,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
         Card(
           child: ListTile(
             contentPadding: const EdgeInsets.all(14),
@@ -74,7 +74,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Text(auth.displayName.isEmpty ? '?' : auth.displayName[0].toUpperCase()),
             ),
             title: Text(auth.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(profile?.email ?? ''),
+            subtitle: Text(profile?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: Pill(titleCase(profile?.role ?? ''), color: theme.colorScheme.primary),
           ),
         ),

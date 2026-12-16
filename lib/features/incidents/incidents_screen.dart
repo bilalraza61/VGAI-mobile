@@ -71,7 +71,9 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
       _error = null;
     });
     try {
-      final page = await ref.read(apiProvider).listIncidents(
+      final page = await ref
+          .read(apiProvider)
+          .listIncidents(
             limit: _pageSize,
             offset: _items.length,
             status: _status,
@@ -102,56 +104,77 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Incidents')),
-      body: Column(children: [
-        _filters(),
-        Expanded(child: _list()),
-      ]),
+      body: Column(
+        children: [
+          _filters(),
+          Expanded(child: _list()),
+        ],
+      ),
     );
   }
 
   Widget _filters() {
     Widget chip(String label, String? value) => Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: ChoiceChip(
-            label: Text(label),
-            selected: _status == value,
-            onSelected: (_) {
-              setState(() => _status = value);
-              _reload();
-            },
-          ),
-        );
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: _status == value,
+        onSelected: (_) {
+          setState(() => _status = value);
+          _reload();
+        },
+      ),
+    );
 
-    return Column(children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [
-          chip('All', null),
-          chip('Active', 'active'),
-          chip('Acknowledged', 'acknowledged'),
-          chip('Resolved', 'resolved'),
-        ]),
+    // A bordered header so the list clearly scrolls underneath it.
+    return Container(
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      decoration: const BoxDecoration(
+        color: VG.background,
+        border: Border(bottom: BorderSide(color: VG.secondary)),
       ),
-      const SizedBox(height: 6),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [
-          _menu('Severity', _severity, const {
-            'critical': 'Critical',
-            'high': 'High',
-            'medium': 'Medium',
-            'low': 'Low',
-          }, (v) => _severity = v),
-          _menu('Type', _type, const {'weapon': 'Weapon', 'fire': 'Fire', 'fall': 'Fall'},
-              (v) => _type = v),
-          _menu('Period', _period, const {'24h': 'Last 24 h', '7days': 'Last 7 days', '30days': 'Last 30 days'},
-              (v) => _period = v),
-        ]),
+      child: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                chip('All', null),
+                chip('Active', 'active'),
+                chip('Acknowledged', 'acknowledged'),
+                chip('Resolved', 'resolved'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                _menu('Severity', _severity, const {
+                  'critical': 'Critical',
+                  'high': 'High',
+                  'medium': 'Medium',
+                  'low': 'Low',
+                }, (v) => _severity = v),
+                _menu('Type', _type, const {
+                  'weapon': 'Weapon',
+                  'fire': 'Fire',
+                  'fall': 'Fall',
+                }, (v) => _type = v),
+                _menu('Period', _period, const {
+                  '24h': 'Last 24 h',
+                  '7days': 'Last 7 days',
+                  '30days': 'Last 30 days',
+                }, (v) => _period = v),
+              ],
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 4),
-    ]);
+    );
   }
 
   Widget _menu(String label, String? value, Map<String, String> options, void Function(String?) set) {
@@ -166,13 +189,7 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
           PopupMenuItem(value: '', child: Text('Any ${label.toLowerCase()}')),
           for (final e in options.entries) PopupMenuItem(value: e.key, child: Text(e.value)),
         ],
-        child: InputChip(
-          label: Text(value == null ? label : options[value]!),
-          selected: value != null,
-          avatar: const Icon(Icons.arrow_drop_down, size: 18),
-          onPressed: null,
-          isEnabled: true,
-        ),
+        child: _FilterButton(label: value == null ? label : options[value]!, active: value != null),
       ),
     );
   }
@@ -183,15 +200,21 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
     }
     if (_items.isEmpty && _error != null) {
       return MessageView(
-          icon: Icons.cloud_off, title: 'Could not load incidents', message: _error, onRetry: _reload);
+        icon: Icons.cloud_off,
+        title: 'Could not load incidents',
+        message: _error,
+        onRetry: _reload,
+      );
     }
     if (_items.isEmpty) {
       return RefreshIndicator(
         onRefresh: _reload,
-        child: ListView(children: const [
-          SizedBox(height: 80),
-          MessageView(icon: Icons.inbox_outlined, title: 'No incidents match these filters'),
-        ]),
+        child: ListView(
+          children: const [
+            SizedBox(height: 80),
+            MessageView(icon: Icons.inbox_outlined, title: 'No incidents match these filters'),
+          ],
+        ),
       );
     }
     return RefreshIndicator(
@@ -212,10 +235,44 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
           }
           return Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('Showing ${_items.length} of $_total',
-                textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              'Showing ${_items.length} of $_total',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// A dropdown-style filter, cyan when a value is chosen.
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({required this.label, required this.active});
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? VG.primary : VG.sidebarForeground;
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.only(left: 12, right: 6),
+      decoration: BoxDecoration(
+        color: active ? VG.primary.withValues(alpha: 0.12) : VG.card,
+        borderRadius: BorderRadius.circular(VG.radius),
+        border: Border.all(color: active ? VG.primary.withValues(alpha: 0.4) : VG.secondary),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+          Icon(Icons.keyboard_arrow_down, size: 18, color: color),
+        ],
       ),
     );
   }
