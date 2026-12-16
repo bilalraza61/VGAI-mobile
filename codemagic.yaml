@@ -1,10 +1,59 @@
-# Codemagic CI: builds the iPhone app on a cloud Mac and uploads it to TestFlight.
-# One-time setup (Apple account, API key, app config): docs/ios-testflight.md
+# Codemagic CI: builds the iPhone app on a cloud Mac.
+#
+#   ios-unsigned    Free. Unsigned .ipa to install on your own iPhone with
+#                   Sideloadly and a normal Apple ID: docs/ios-sideload.md
+#   ios-testflight  Needs the paid Apple Developer Program. Signs and uploads
+#                   to TestFlight: docs/ios-testflight.md
 #
 # Builds start manually from the Codemagic dashboard (no automatic triggers),
 # so free build minutes are only used when you ask for a build.
 
 workflows:
+  ios-unsigned:
+    name: iPhone (unsigned, for Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        # Encrypted variable group holding ENV_JSON (contents of env.json).
+        - vgai_app_config
+
+    scripts:
+      - name: Write app config from the encrypted variable
+        script: |
+          if [ -z "$ENV_JSON" ]; then
+            echo "ENV_JSON is missing: add it to the vgai_app_config group in Codemagic."
+            exit 1
+          fi
+          printf '%s' "$ENV_JSON" > env.json
+
+      - name: Get packages
+        script: flutter pub get
+
+      - name: Run tests
+        script: flutter test
+
+      - name: Build the iPhone app without signing
+        script: flutter build ios --release --no-codesign --dart-define-from-file=env.json
+
+      - name: Package as .ipa
+        script: |
+          cd build/ios/iphoneos
+          rm -rf Payload VisionGuard-unsigned.ipa
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry VisionGuard-unsigned.ipa Payload
+
+      - name: Remove app config from the build machine
+        script: rm -f env.json
+
+    artifacts:
+      - build/ios/iphoneos/VisionGuard-unsigned.ipa
+
   ios-testflight:
     name: iPhone → TestFlight
     instance_type: mac_mini_m2
