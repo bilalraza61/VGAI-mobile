@@ -5,6 +5,7 @@ import '../../core/api_client.dart';
 import '../../core/providers.dart';
 import '../../core/ui.dart';
 import '../../models/models.dart';
+import '../../widgets/connection_banner.dart';
 import '../../widgets/incident_tile.dart';
 
 class IncidentsScreen extends ConsumerStatefulWidget {
@@ -29,6 +30,7 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
   int _total = 0;
   bool _loading = false;
   String? _error;
+  bool _offline = false;
   final _scroll = ScrollController();
 
   /// Ignores answers to requests that were overtaken by a newer one.
@@ -65,6 +67,7 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
       _page = page;
       _loading = true;
       _error = null;
+      _offline = false;
     });
     try {
       final result = await ref
@@ -90,7 +93,12 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
       });
       if (_scroll.hasClients) _scroll.jumpTo(0);
     } catch (e) {
-      if (mounted && request == _request) setState(() => _error = describeError(e));
+      if (mounted && request == _request) {
+        setState(() {
+          _error = describeError(e);
+          _offline = isConnectionError(e);
+        });
+      }
     } finally {
       if (mounted && request == _request) setState(() => _loading = false);
     }
@@ -111,6 +119,8 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
         children: [
           _filters(),
           if (_loading && _items.isNotEmpty) const LinearProgressIndicator(minHeight: 2),
+          if (_items.isNotEmpty && isOffline(ref))
+            const Padding(padding: EdgeInsets.fromLTRB(16, 12, 16, 0), child: ConnectionBanner()),
           Expanded(child: _list()),
           if (_total > 0)
             _Pager(page: _page, pageSize: pageSize, total: _total, busy: _loading, onPage: _goTo),
@@ -203,6 +213,9 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
   Widget _list() {
     if (_items.isEmpty && _loading) {
       return const Center(child: CircularProgressIndicator());
+    }
+    if (_items.isEmpty && _offline) {
+      return OfflineView(onRetry: () => _goTo(_page));
     }
     if (_items.isEmpty && _error != null) {
       return MessageView(

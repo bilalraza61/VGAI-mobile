@@ -30,14 +30,14 @@ class AnalyticsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            const ConnectionBanner(),
+            if (snap != null) const ConnectionBanner(),
             if (snap == null && live.value?.error == null)
               const Padding(
                 padding: EdgeInsets.only(top: 120),
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (snap == null)
-              const SizedBox.shrink()
+              const OfflineView(compact: true)
             else ...[
               _SummaryGrid(stats: snap.stats),
               const SizedBox(height: 16),
@@ -80,15 +80,19 @@ class _Section extends StatelessWidget {
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            if (subtitle != null)
-              Text(subtitle!,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            child,
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              const SizedBox(height: 12),
+              child,
+            ],
+          ),
         ),
       ),
     );
@@ -101,15 +105,15 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Center(
-          child: Text(text,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Center(
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    ),
+  );
 }
 
 class _SummaryGrid extends StatelessWidget {
@@ -121,11 +125,19 @@ class _SummaryGrid extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final tiles = [
       _Tile('Total detections', '${stats.totalEvents}', Icons.insights, scheme.primary),
-      _Tile('Avg confidence', stats.totalEvents == 0 ? '–' : percent(stats.avgConfidence),
-          Icons.verified_outlined, VG.green),
+      _Tile(
+        'Avg confidence',
+        stats.totalEvents == 0 ? '–' : percent(stats.avgConfidence),
+        Icons.verified_outlined,
+        VG.green,
+      ),
       _Tile('Open incidents', '${stats.openTotal}', Icons.pending_actions, VG.amber),
-      _Tile('Open critical', '${stats.bySeverity['critical'] ?? 0}', Icons.error_outline,
-          severityColor('critical')),
+      _Tile(
+        'Open critical',
+        '${stats.bySeverity['critical'] ?? 0}',
+        Icons.error_outline,
+        severityColor('critical'),
+      ),
     ];
     return GridView.count(
       crossAxisCount: 2,
@@ -156,16 +168,19 @@ class _Tile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(label,
+            Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ),
-            ]),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
             Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
           ],
         ),
@@ -189,31 +204,46 @@ class _SeverityBreakdown extends StatelessWidget {
     final total = keys.fold<int>(0, (a, k) => a + bySeverity[k]!);
     if (total == 0) return const _Empty('No open incidents');
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          height: 14,
-          child: Row(children: [
-            for (final k in keys)
-              Expanded(flex: bySeverity[k]!, child: Container(color: severityColor(k))),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 10),
-      Wrap(spacing: 14, runSpacing: 6, children: [
-        for (final k in keys)
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: severityColor(k), shape: BoxShape.circle),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            height: 14,
+            child: Row(
+              children: [
+                for (final k in keys)
+                  Expanded(
+                    flex: bySeverity[k]!,
+                    child: Container(color: severityColor(k)),
+                  ),
+              ],
             ),
-            const SizedBox(width: 6),
-            Text('${titleCase(k)}  ${bySeverity[k]}', style: Theme.of(context).textTheme.bodySmall),
-          ]),
-      ]),
-    ]);
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            for (final k in keys)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(color: severityColor(k), shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('${titleCase(k)}  ${bySeverity[k]}', style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -229,43 +259,52 @@ class _TypeBars extends StatelessWidget {
     final max = entries.first.value;
     final theme = Theme.of(context);
 
-    return Column(children: [
-      for (final e in entries)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(children: [
-            Icon(eventIcon(e.key), size: 18, color: theme.colorScheme.primary),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 72,
-              child: Text(eventLabel(e.key),
-                  overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, c) => Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    height: 14,
-                    width: math.max(4, c.maxWidth * e.value / max),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary,
-                      borderRadius: BorderRadius.circular(4),
+    return Column(
+      children: [
+        for (final e in entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Icon(eventIcon(e.key), size: 18, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 72,
+                  child: Text(
+                    eventLabel(e.key),
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) => Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        height: 14,
+                        width: math.max(4, c.maxWidth * e.value / max),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 40,
+                  child: Text(
+                    '${e.value}',
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 40,
-              child: Text('${e.value}',
-                  textAlign: TextAlign.right,
-                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-          ]),
-        ),
-    ]);
+          ),
+      ],
+    );
   }
 }
 
@@ -281,36 +320,41 @@ class _ConfidenceChart extends StatelessWidget {
     final small = theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final avg = points.fold<double>(0, (a, p) => a + p.confidence) / points.length;
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(
-        height: 160,
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _LinePainter(
-            values: points.map((p) => p.confidence).toList(),
-            line: theme.colorScheme.primary,
-            grid: theme.colorScheme.outlineVariant,
-            threshold: VG.amber,
-            label: small ?? const TextStyle(fontSize: 10),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 160,
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _LinePainter(
+              values: points.map((p) => p.confidence).toList(),
+              line: theme.colorScheme.primary,
+              grid: theme.colorScheme.outlineVariant,
+              threshold: VG.amber,
+              label: small ?? const TextStyle(fontSize: 10),
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: 4),
-      Padding(
-        padding: const EdgeInsets.only(left: 32),
-        child: Row(children: [
-          Text(fmt.format(points.first.time), style: small),
-          const Spacer(),
-          Text(fmt.format(points.last.time), style: small),
-        ]),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        'Average ${percent(avg)}. Dashed line: 50%; detections below it count toward '
-        'the false-positive rate.',
-        style: small,
-      ),
-    ]);
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 32),
+          child: Row(
+            children: [
+              Text(fmt.format(points.first.time), style: small),
+              const Spacer(),
+              Text(fmt.format(points.last.time), style: small),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Average ${percent(avg)}. Dashed line: 50%; detections below it count toward '
+          'the false-positive rate.',
+          style: small,
+        ),
+      ],
+    );
   }
 }
 
@@ -371,8 +415,7 @@ class _LinePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
     for (var i = 0; i < n; i++) {
-      canvas.drawCircle(
-          Offset(x(i), y(values[i])), 3.5, Paint()..color = values[i] < 0.5 ? threshold : line);
+      canvas.drawCircle(Offset(x(i), y(values[i])), 3.5, Paint()..color = values[i] < 0.5 ? threshold : line);
     }
   }
 
@@ -396,13 +439,16 @@ class PerformanceMetric {
 
 /// Same targets and thresholds as the dashboard's Performance Metrics table.
 List<PerformanceMetric> buildPerformanceMetrics(
-    EventStats stats, SystemStatus? status, PerformanceTargets t) {
+  EventStats stats,
+  SystemStatus? status,
+  PerformanceTargets t,
+) {
   final idle = (status?.runningCameras ?? 0) == 0;
   MetricHealth within(double v, double target, double warnFactor) => v <= target
       ? MetricHealth.good
       : v <= target * warnFactor
-          ? MetricHealth.warning
-          : MetricHealth.critical;
+      ? MetricHealth.warning
+      : MetricHealth.critical;
 
   final latencyMs = stats.avgProcessingDelay * 1000;
   final fps = status?.processingFps ?? 0;
@@ -413,14 +459,22 @@ List<PerformanceMetric> buildPerformanceMetrics(
     PerformanceMetric(
       'Latency',
       '< ${t.latencyMs.toStringAsFixed(0)} ms',
-      idle ? '–' : latencyMs > 0 ? '${latencyMs.toStringAsFixed(0)} ms' : 'No events yet',
+      idle
+          ? '–'
+          : latencyMs > 0
+          ? '${latencyMs.toStringAsFixed(0)} ms'
+          : 'No events yet',
       idle || latencyMs == 0 ? MetricHealth.idle : within(latencyMs, t.latencyMs, 4),
       'Camera to database, last 50 events',
     ),
     PerformanceMetric(
       'Processing FPS',
       '≤ ${t.fpsCap.toStringAsFixed(0)} cap',
-      idle ? '–' : fps == 0 ? 'No frames' : fps.toStringAsFixed(1),
+      idle
+          ? '–'
+          : fps == 0
+          ? 'No frames'
+          : fps.toStringAsFixed(1),
       idle ? MetricHealth.idle : within(fps, t.fpsCap, 1.2),
       'Frames per second across all cameras',
     ),
@@ -431,10 +485,10 @@ List<PerformanceMetric> buildPerformanceMetrics(
       status == null
           ? MetricHealth.idle
           : mem > t.memoryGb
-              ? MetricHealth.critical
-              : mem > t.memoryGb * 0.8
-                  ? MetricHealth.warning
-                  : MetricHealth.good,
+          ? MetricHealth.critical
+          : mem > t.memoryGb * 0.8
+          ? MetricHealth.warning
+          : MetricHealth.good,
     ),
     PerformanceMetric(
       'False positives',
@@ -453,11 +507,11 @@ class _PerformanceTable extends StatelessWidget {
   final PerformanceTargets targets;
 
   Color _color(MetricHealth h) => switch (h) {
-        MetricHealth.good => VG.green,
-        MetricHealth.warning => VG.amber,
-        MetricHealth.critical => VG.red,
-        MetricHealth.idle => VG.mutedForeground,
-      };
+    MetricHealth.good => VG.green,
+    MetricHealth.warning => VG.amber,
+    MetricHealth.critical => VG.red,
+    MetricHealth.idle => VG.mutedForeground,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -465,26 +519,36 @@ class _PerformanceTable extends StatelessWidget {
     final metrics = buildPerformanceMetrics(stats, status, targets);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
-    return Column(children: [
-      for (final (i, m) in metrics.indexed) ...[
-        if (i > 0) const Divider(height: 20),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(m.name, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-              Text('Target ${m.target}', style: muted),
-              if (m.note != null) Text(m.note!, style: muted),
-            ]),
+    return Column(
+      children: [
+        for (final (i, m) in metrics.indexed) ...[
+          if (i > 0) const Divider(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(m.name, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    Text('Target ${m.target}', style: muted),
+                    if (m.note != null) Text(m.note!, style: muted),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(m.current, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Pill(titleCase(m.health.name), color: _color(m.health)),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(m.current,
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            Pill(titleCase(m.health.name), color: _color(m.health)),
-          ]),
-        ]),
+        ],
       ],
-    ]);
+    );
   }
 }

@@ -6,18 +6,24 @@ import '../models/models.dart';
 /// REST client for the VisionGuard FastAPI backend.
 class VisionGuardApi {
   VisionGuardApi(this.baseUrl)
-      : _dio = Dio(BaseOptions(
+    : _dio = Dio(
+        BaseOptions(
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 8),
           receiveTimeout: const Duration(seconds: 20),
           headers: {'Content-Type': 'application/json'},
-        )) {
-    _dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
-      // Sent for when the backend starts verifying Supabase tokens.
-      final token = Supabase.instance.client.auth.currentSession?.accessToken;
-      if (token != null) options.headers['Authorization'] = 'Bearer $token';
-      handler.next(options);
-    }));
+        ),
+      ) {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          // Sent for when the backend starts verifying Supabase tokens.
+          final token = Supabase.instance.client.auth.currentSession?.accessToken;
+          if (token != null) options.headers['Authorization'] = 'Bearer $token';
+          handler.next(options);
+        },
+      ),
+    );
   }
 
   final String baseUrl;
@@ -42,8 +48,7 @@ class VisionGuardApi {
 
   Future<bool> ping() async {
     try {
-      final r = await _dio.get('/health',
-          options: Options(receiveTimeout: const Duration(seconds: 4)));
+      final r = await _dio.get('/health', options: Options(receiveTimeout: const Duration(seconds: 4)));
       return r.statusCode == 200;
     } catch (_) {
       return false;
@@ -58,14 +63,17 @@ class VisionGuardApi {
     String? eventType,
     String? timePeriod,
   }) async {
-    final r = await _dio.get('/events', queryParameters: {
-      'limit': limit,
-      'offset': offset,
-      'status': ?status,
-      'severity': ?severity,
-      'event_type': ?eventType,
-      'time_period': ?timePeriod,
-    });
+    final r = await _dio.get(
+      '/events',
+      queryParameters: {
+        'limit': limit,
+        'offset': offset,
+        'status': ?status,
+        'severity': ?severity,
+        'event_type': ?eventType,
+        'time_period': ?timePeriod,
+      },
+    );
     return IncidentPage.fromJson(Map<String, dynamic>.from(r.data));
   }
 
@@ -81,28 +89,35 @@ class VisionGuardApi {
 
   Future<List<IncidentNote>> getNotes(String id) async {
     final r = await _dio.get('/events/$id/notes');
-    return (r.data as List)
-        .map((e) => IncidentNote.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    return (r.data as List).map((e) => IncidentNote.fromJson(Map<String, dynamic>.from(e))).toList();
   }
 
   Future<void> addNote(String id, String content, String userName) =>
       _dio.post('/events/$id/notes', data: {'content': content, 'user_name': userName});
 
   Future<Incident> acknowledge(String id, String userName) async {
-    final r = await _dio.put('/events/$id/acknowledge',
-        data: {'user_name': userName, 'source': actionSource});
+    final r = await _dio.put(
+      '/events/$id/acknowledge',
+      data: {'user_name': userName, 'source': actionSource},
+    );
     return Incident.fromJson(Map<String, dynamic>.from(r.data));
   }
 
-  Future<Incident> resolve(String id,
-      {required String userName, required String resolution, String? note}) async {
-    final r = await _dio.put('/events/$id/resolve', data: {
-      'user_name': userName,
-      'resolution': resolution,
-      if (note != null && note.trim().isNotEmpty) 'content': note.trim(),
-      'source': actionSource,
-    });
+  Future<Incident> resolve(
+    String id, {
+    required String userName,
+    required String resolution,
+    String? note,
+  }) async {
+    final r = await _dio.put(
+      '/events/$id/resolve',
+      data: {
+        'user_name': userName,
+        'resolution': resolution,
+        if (note != null && note.trim().isNotEmpty) 'content': note.trim(),
+        'source': actionSource,
+      },
+    );
     return Incident.fromJson(Map<String, dynamic>.from(r.data));
   }
 
@@ -129,6 +144,15 @@ class VisionGuardApi {
   Future<void> startCamera(String id) => _dio.post('/cameras/$id/start');
   Future<void> stopCamera(String id) => _dio.post('/cameras/$id/stop');
 }
+
+/// True when the server could not be reached at all (as opposed to an error answer).
+bool isConnectionError(Object error) =>
+    error is DioException &&
+    (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        (error.type == DioExceptionType.unknown && error.response == null));
 
 /// A short, human-readable message for an error thrown by [VisionGuardApi].
 String describeError(Object error) {
