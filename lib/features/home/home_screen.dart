@@ -20,19 +20,23 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('VisionGuard', style: TextStyle(fontWeight: FontWeight.w700)),
-          Text('Hello, $name',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        title: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: Image.asset('assets/branding/logo.png', width: 36, height: 36),
+          ),
+          const SizedBox(width: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('VisionGuard AI', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+            Text('Hello, $name',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: VG.mutedForeground)),
+          ]),
         ]),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(liveProvider),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             const ConnectionBanner(),
             if (snap == null && live.value?.error == null)
@@ -104,7 +108,7 @@ class _ActiveAlertCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = active.total;
     final clear = count == 0;
-    final color = clear ? const Color(0xFF30A46C) : severityColor('critical');
+    final color = clear ? VG.green : severityColor('critical');
     final latest = active.events.isEmpty ? null : active.events.first;
 
     return Card(
@@ -161,7 +165,7 @@ class _StatGrid extends StatelessWidget {
       _Stat('Cameras online', '$online / ${cams.length}', Icons.videocam_outlined,
           Theme.of(context).colorScheme.primary),
       _Stat('Total incidents', '${snapshot.stats.totalEvents}', Icons.history,
-          Theme.of(context).colorScheme.tertiary),
+          VG.purple),
       _Stat('Open critical', '${sev['critical'] ?? 0}', Icons.error_outline, severityColor('critical')),
       _Stat('Open high', '${sev['high'] ?? 0}', Icons.warning_amber, severityColor('high')),
     ];
@@ -218,10 +222,10 @@ class _SystemCard extends StatelessWidget {
   final SystemStatus status;
 
   Color _componentColor(String s) => switch (s) {
-        'running' || 'healthy' => const Color(0xFF30A46C),
-        'degraded' => const Color(0xFFFFB224),
-        'error' || 'unhealthy' => const Color(0xFFE5484D),
-        _ => Colors.grey,
+        'running' || 'healthy' => VG.green,
+        'degraded' => VG.amber,
+        'error' || 'unhealthy' => VG.red,
+        _ => VG.mutedForeground,
       };
 
   @override
@@ -272,7 +276,7 @@ class _Meter extends StatelessWidget {
     final color = v > 0.85
         ? severityColor('critical')
         : v > 0.65
-            ? severityColor('medium')
+            ? VG.amber
             : Theme.of(context).colorScheme.primary;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [

@@ -47,21 +47,28 @@ class _AuthScaffold extends StatelessWidget {
 }
 
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 64});
+  const AppLogo({super.key, this.size = 88});
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(size * 0.24);
     return Center(
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [scheme.primary, scheme.tertiary]),
-          borderRadius: BorderRadius.circular(size * 0.28),
+          borderRadius: radius,
+          border: Border.all(color: VG.primary.withValues(alpha: 0.35)),
+          boxShadow: [
+            BoxShadow(color: VG.primary.withValues(alpha: 0.25), blurRadius: size * 0.4),
+          ],
         ),
-        child: Icon(Icons.shield_outlined, color: scheme.onPrimary, size: size * 0.55),
+        child: ClipRRect(
+          borderRadius: radius,
+          // The dashboard's logo (public/favicon.png), cropped to the shield.
+          child: Image.asset('assets/branding/logo.png', fit: BoxFit.cover),
+        ),
       ),
     );
   }

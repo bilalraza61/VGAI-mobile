@@ -50,17 +50,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/incident/:id',
         parentNavigatorKey: _rootKey,
-        builder: (_, s) => IncidentDetailScreen(id: s.pathParameters['id']!),
+        builder: (_, s) => _BottomSafe(IncidentDetailScreen(id: s.pathParameters['id']!)),
       ),
       GoRoute(
         path: '/users',
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const UsersScreen(),
+        builder: (_, _) => const _BottomSafe(UsersScreen()),
       ),
       GoRoute(
         path: '/camera/:id',
         parentNavigatorKey: _rootKey,
-        builder: (_, s) => LiveCameraScreen(cameraId: s.pathParameters['id']!),
+        builder: (_, s) => _BottomSafe(LiveCameraScreen(cameraId: s.pathParameters['id']!)),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _Shell(shell: shell),
@@ -130,6 +130,19 @@ class _VisionGuardAppState extends ConsumerState<VisionGuardApp> {
       routerConfig: ref.watch(routerProvider),
     );
   }
+}
+
+/// Keeps full-screen pages clear of Android's navigation bar now that the app
+/// draws edge to edge (tab pages get this from the bottom NavigationBar).
+class _BottomSafe extends StatelessWidget {
+  const _BottomSafe(this.child);
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: VG.background,
+        child: SafeArea(top: false, left: false, right: false, child: child),
+      );
 }
 
 /// Bottom navigation, the open-alerts badge, and in-app banners for new incidents.

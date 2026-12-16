@@ -103,7 +103,7 @@ void main() {
 
     test('idle when no camera is running', () {
       final m = buildPerformanceMetrics(stats(), status(running: 0), targets);
-      expect(m[0].current, 'Idle');
+      expect(m[0].current, '–');
       expect(m[1].health, MetricHealth.idle);
     });
   });
