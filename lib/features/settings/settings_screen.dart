@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth_controller.dart';
@@ -77,6 +78,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             trailing: Pill(titleCase(profile?.role ?? ''), color: theme.colorScheme.primary),
           ),
         ),
+        if (profile?.isAdmin ?? false) ...[
+          const SizedBox(height: 20),
+          _label(context, 'Administration'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.manage_accounts_outlined),
+              title: const Text('Manage users'),
+              subtitle: const Text('Approve sign-ups, set roles'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/users'),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         _label(context, 'Connection'),
         Card(
