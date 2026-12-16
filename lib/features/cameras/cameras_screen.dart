@@ -7,6 +7,7 @@ import '../../core/auth_controller.dart';
 import '../../core/providers.dart';
 import '../../core/ui.dart';
 import '../../models/models.dart';
+import '../../widgets/camera_tile.dart';
 import '../../widgets/connection_banner.dart';
 
 /// Start or stop a camera's processing, reporting the result in a snackbar.
@@ -36,7 +37,21 @@ class CamerasScreen extends ConsumerWidget {
     final canControl = ref.watch(authProvider).profile?.canControlCameras ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cameras')),
+      appBar: AppBar(
+        title: const Text('Cameras'),
+        actions: [
+          if (cams != null && cams.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: Text(
+                  '${cams.where((c) => c.isOnline).length} of ${cams.length} live',
+                  style: const TextStyle(color: VG.mutedForeground, fontSize: 13),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
@@ -58,10 +73,7 @@ class CamerasScreen extends ConsumerWidget {
               ),
             )
           else
-            for (final cam in cams) ...[
-              _CameraCard(cam: cam, canControl: canControl),
-              const SizedBox(height: 10),
-            ],
+            for (final cam in cams) ...[_CameraCard(cam: cam, canControl: canControl), const SizedBox(height: 14)],
         ],
       ),
     );
@@ -75,59 +87,17 @@ class _CameraCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final online = cam.isOnline;
-    final color = online ? VG.green : VG.mutedForeground;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('/camera/${Uri.encodeComponent(cam.id)}'),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(online ? Icons.videocam : Icons.videocam_off, color: color),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(cam.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Pill(online ? 'Online' : 'Offline', color: color),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            '${cam.id} · ${cam.fps} fps',
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (canControl)
-                Switch(value: online, onChanged: (_) => toggleCamera(context, ref, cam))
-              else
-                const Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
+    return CameraTile(
+      cam: cam,
+      onTap: () => context.push('/camera/${Uri.encodeComponent(cam.id)}'),
+      action: canControl
+          ? IconButton(
+              tooltip: cam.isOnline ? 'Stop camera' : 'Start camera',
+              onPressed: () => toggleCamera(context, ref, cam),
+              style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.55)),
+              icon: Icon(cam.isOnline ? Icons.stop_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 20),
+            )
+          : null,
     );
   }
 }

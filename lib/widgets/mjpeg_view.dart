@@ -8,8 +8,12 @@ import 'package:material_ui/material_ui.dart';
 /// Plays an MJPEG (multipart JPEG) HTTP stream, such as the IP Webcam app's
 /// `http://<phone-ip>:8080/video`. Reports the frame aspect ratio once known.
 class MjpegView extends StatefulWidget {
-  const MjpegView({super.key, required this.url, this.onAspectRatio, this.overlay});
+  const MjpegView({super.key, required this.url, this.onAspectRatio, this.overlay, this.compact = false});
   final String url;
+
+  /// Small tile mode: fills its box (cover) and shows a short status instead of
+  /// the error text, which does not fit in a thumbnail.
+  final bool compact;
   final ValueChanged<double>? onAspectRatio;
 
   /// Painted exactly over the displayed frame.
@@ -70,9 +74,7 @@ class _MjpegViewState extends State<MjpegView> {
     final client = http.Client();
     _client = client;
     try {
-      final res = await client
-          .send(http.Request('GET', Uri.parse(widget.url)))
-          .timeout(const Duration(seconds: 8));
+      final res = await client.send(http.Request('GET', Uri.parse(widget.url))).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
       _sub = res.stream.listen(_onChunk, onError: _onFail, onDone: () => _onFail('Stream ended'));
     } catch (e) {
@@ -149,6 +151,18 @@ class _MjpegViewState extends State<MjpegView> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.compact) {
+      return ColoredBox(
+        color: Colors.black,
+        child: _frame == null
+            ? Center(
+                child: _error == null
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.videocam_off_outlined, color: Colors.white38, size: 22),
+              )
+            : Image.memory(_frame!, gaplessPlayback: true, fit: BoxFit.cover),
+      );
+    }
     if (_frame == null) {
       return ColoredBox(
         color: Colors.black,

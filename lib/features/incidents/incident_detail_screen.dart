@@ -95,9 +95,8 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
             children: [
               _Header(inc),
               const SizedBox(height: 14),
-              // Details first: this is where the list cards' secondary info lives.
-              _DetailsCard(inc),
-              const SizedBox(height: 14),
+              // Footage first, then the response buttons, then the facts:
+              // the order a responder needs them in.
               _EvidenceSection(incidentId: inc.id, fallback: inc),
               const SizedBox(height: 14),
               if (profile?.canHandleIncidents ?? false)
@@ -107,6 +106,8 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                   'Your role (viewer) can see incidents but not act on them.',
                   textAlign: TextAlign.center,
                 ),
+              const SizedBox(height: 14),
+              _DetailsCard(inc),
               const SizedBox(height: 20),
               _NotesSection(
                 incidentId: inc.id,
@@ -416,8 +417,11 @@ class _Actions extends StatelessWidget {
             child: FilledButton.tonalIcon(
               onPressed: busy ? null : onAcknowledge,
               icon: const Icon(Icons.visibility),
-              label: const Text('Acknowledge'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              label: const Text('Acknowledge', maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
             ),
           ),
           const SizedBox(width: 10),
