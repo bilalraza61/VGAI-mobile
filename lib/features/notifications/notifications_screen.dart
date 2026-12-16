@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,48 +10,31 @@ import '../../core/ui.dart';
 import '../../models/models.dart';
 import '../../widgets/connection_banner.dart';
 
-const _seenTotalKey = 'notifications_seen_total';
-
-/// New alerts since the user last opened notifications. A shrinking total
-/// (incidents deleted) never counts as negative.
-int unreadCount({required int total, required int? seen}) {
-  if (seen == null) return 0;
-  return (total - seen).clamp(0, total);
-}
-
-/// The incident total at the moment the user last opened notifications,
-/// kept on the device. Null until the app first sees the live total.
-class SeenTotalNotifier extends Notifier<int?> {
-  @override
-  int? build() {
-    // First run: start counting from now instead of flagging every past alert.
-    ref.listen(liveTotalProvider, (_, total) {
-      if (total == null) return;
-      Future.microtask(() {
-        if (state == null) markSeen(total);
-      });
-    }, fireImmediately: true);
-    return ref.watch(prefsProvider).getInt(_seenTotalKey);
-  }
-
-  Future<void> markSeen(int total) async {
-    if (state == total) return;
-    state = total;
-    await ref.read(prefsProvider).setInt(_seenTotalKey, total);
-  }
-}
-
-final seenTotalProvider = NotifierProvider<SeenTotalNotifier, int?>(SeenTotalNotifier.new);
+/// Alerts nobody has closed yet: still active, or acknowledged but not
+/// resolved. The bell shows this number until each alert is resolved.
+int openAlertCount({required int active, required int acknowledged}) => active + acknowledged;
 
 /// Total incidents according to the live feed, or null before it connects.
 final liveTotalProvider = Provider<int?>(
   (ref) => ref.watch(liveProvider.select((s) => s.value?.snapshot?.recentEvents.total)),
 );
 
-final unreadNotificationsProvider = Provider<int>((ref) {
-  final total = ref.watch(liveTotalProvider);
-  if (total == null) return 0;
-  return unreadCount(total: total, seen: ref.watch(seenTotalProvider));
+/// Number on the bell. The live feed counts active alerts; acknowledged ones
+/// are fetched alongside. Recounted when a new alert arrives, when the active
+/// count changes (acknowledge/resolve), and every 30 s for changes made on the
+/// dashboard by other operators.
+final openAlertsProvider = FutureProvider.autoDispose<int>((ref) async {
+  final active = ref.watch(liveProvider.select((s) => s.value?.snapshot?.activeEvents.total));
+  ref.watch(liveTotalProvider);
+  final timer = Timer(const Duration(seconds: 30), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  if (active == null) return 0;
+  try {
+    final acknowledged = await ref.watch(apiProvider).listIncidents(status: 'acknowledged', limit: 1);
+    return openAlertCount(active: active, acknowledged: acknowledged.total);
+  } catch (_) {
+    return active; // offline: the live count is the best we have
+  }
 });
 
 /// Recent alerts for the notifications list, reloaded when a new one arrives.
@@ -58,25 +43,25 @@ final notificationsFeedProvider = FutureProvider.autoDispose<IncidentPage>((ref)
   return ref.watch(apiProvider).listIncidents(limit: 30);
 });
 
-/// Bell for the Home top bar, with a red badge for unseen alerts.
+/// Bell for the Home top bar, with a red badge for alerts not yet resolved.
 class NotificationBell extends ConsumerWidget {
   const NotificationBell({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final unread = ref.watch(unreadNotificationsProvider);
+    final open = ref.watch(openAlertsProvider).value ?? 0;
 
     return IconButton(
-      tooltip: unread == 0 ? 'Notifications' : '$unread new notifications',
+      tooltip: open == 0 ? 'Notifications' : '$open open alerts',
       onPressed: () => context.push('/notifications'),
       style: IconButton.styleFrom(
         backgroundColor: VG.card,
         side: const BorderSide(color: VG.secondary),
       ),
       icon: Badge(
-        isLabelVisible: unread > 0,
-        label: Text(unread > 99 ? '99+' : '$unread'),
-        child: Icon(unread > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 22),
+        isLabelVisible: open > 0,
+        label: Text(open > 99 ? '99+' : '$open'),
+        child: Icon(open > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 22),
       ),
     );
   }
@@ -90,25 +75,8 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  /// How many alerts were new when the screen opened; they stay highlighted
-  /// while it is open even though the badge is cleared straight away.
-  late final int _newOnOpen = ref.read(unreadNotificationsProvider);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _markSeen());
-  }
-
-  void _markSeen() {
-    final total = ref.read(liveTotalProvider);
-    if (total != null) ref.read(seenTotalProvider.notifier).markSeen(total);
-  }
-
   @override
   Widget build(BuildContext context) {
-    // Alerts arriving while the screen is open are seen as they appear.
-    ref.listen(liveTotalProvider, (_, _) => _markSeen());
     final feed = ref.watch(notificationsFeedProvider);
     final page = feed.value;
     final offline = isOffline(ref);
@@ -170,18 +138,21 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       );
     }
 
-    final fresh = _newOnOpen.clamp(0, page.events.length);
+    final open = page.events.where((e) => e.status != 'resolved').toList();
+    final closed = page.events.where((e) => e.status == 'resolved').toList();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         if (offline) ...[const ConnectionBanner(), const SizedBox(height: 12)],
-        if (fresh > 0) ...[
-          const _Heading('New'),
-          for (final e in page.events.take(fresh)) _NotificationTile(e, isNew: true),
+        if (open.isNotEmpty) ...[
+          const _Heading('Needs action'),
+          for (final e in open) _NotificationTile(e, isNew: true),
           const SizedBox(height: 12),
         ],
-        _Heading(fresh > 0 ? 'Earlier' : 'Recent'),
-        for (final e in page.events.skip(fresh)) _NotificationTile(e, isNew: false),
+        if (closed.isNotEmpty) ...[
+          const _Heading('Resolved'),
+          for (final e in closed) _NotificationTile(e, isNew: false),
+        ],
         if (page.total > page.events.length)
           Padding(
             padding: const EdgeInsets.only(top: 8),
