@@ -401,6 +401,7 @@ class UserProfile {
   bool get isActive => status == 'active';
   bool get canHandleIncidents => role != 'viewer';
   bool get canControlCameras => role == 'admin' || role == 'manager';
+  bool get isAdmin => role == 'admin';
 
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
         id: '${j['id']}',

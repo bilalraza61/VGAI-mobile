@@ -15,6 +15,7 @@ The app connects to the same FastAPI backend and Supabase accounts as the web da
 - **Cameras:** online/offline status, and a live MJPEG view with the AI detection boxes drawn on top.
   - Admins and managers can start and stop processing.
 - **Analytics:** detection totals, open incidents by severity, detections by type, a confidence trend for the last 15 detections, and the same performance table as the dashboard (latency, FPS, memory, false-positive rate against the targets in Settings). It updates live.
+- **User management (admins only):** approve new sign-ups, change roles, deactivate accounts. Supabase enforces who can do this (`migrations/003_secure_profiles.sql` in the FYP repo); admins can't change their own role or status from the phone.
 - **Push notifications** (Firebase Cloud Messaging) arrive even when the app is closed. Tapping one opens the incident.
 - **In-app banners** show new incidents while the app is open.
 - **Server address** can be changed in Settings, since the PC's Wi-Fi IP changes between networks.
@@ -103,7 +104,7 @@ lib/
 │   └── ui.dart               # theme, colours, formatting, small widgets
 ├── models/models.dart
 ├── widgets/                  # incident tile, MJPEG viewer, connection banner
-└── features/                 # auth, home, incidents, cameras, analytics, settings
+└── features/                 # auth, home, incidents, cameras, analytics, users, settings
 ```
 
 ## Known limitations

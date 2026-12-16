@@ -16,6 +16,7 @@ import 'features/home/home_screen.dart';
 import 'features/incidents/incident_detail_screen.dart';
 import 'features/incidents/incidents_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/users/users_screen.dart';
 import 'models/models.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -37,6 +38,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         return loc == '/pending' ? null : '/pending';
       }
       if (_publicRoutes.contains(loc) || loc == '/splash' || loc == '/pending') return '/home';
+      if (loc == '/users' && !auth.profile!.isAdmin) return '/settings';
       return null;
     },
     routes: [
@@ -49,6 +51,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/incident/:id',
         parentNavigatorKey: _rootKey,
         builder: (_, s) => IncidentDetailScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/users',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const UsersScreen(),
       ),
       GoRoute(
         path: '/camera/:id',
