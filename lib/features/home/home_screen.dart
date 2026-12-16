@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
@@ -12,16 +11,19 @@ import '../../widgets/camera_tile.dart';
 import '../../widgets/connection_banner.dart';
 import '../../widgets/incident_tile.dart';
 
-/// The latest incidents for the home feed. The live stream only carries the
-/// five newest, so this loads a longer list and reloads whenever the stream
-/// reports a new incident.
+/// How many of the newest incidents Home previews; the rest are on Incidents.
+const homePreviewCount = 3;
+
+/// The newest incidents for Home, reloaded whenever the live stream reports a
+/// new one. The total comes with them for the "See all" button.
 final homeFeedProvider = FutureProvider.autoDispose<IncidentPage>((ref) {
   ref.watch(liveProvider.select((s) => s.value?.snapshot?.recentEvents.total));
-  return ref.watch(apiProvider).listIncidents(limit: 30);
+  return ref.watch(apiProvider).listIncidents(limit: homePreviewCount);
 });
 
 /// Home, laid out like a surveillance app: a status card that says whether
-/// anything needs attention, the cameras, then the activity feed by day.
+/// anything needs attention, the cameras, then a short preview of the latest
+/// alerts. The full list lives on the Incidents tab.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -83,7 +85,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
             _SectionHeader(
-              title: 'Activity',
+              title: 'Latest alerts',
               leading: connected ? const _LiveDot() : null,
               onMore: () => context.go('/incidents'),
             ),
@@ -130,66 +132,28 @@ class HomeScreen extends ConsumerWidget {
       ];
     }
 
-    // Day headings between incidents, as in camera apps' event timelines.
-    final rows = <Object>[];
-    String? day;
-    for (final e in page.events) {
-      final label = dayLabel(e.startTime);
-      if (label != day) {
-        rows.add(label);
-        day = label;
-      }
-      rows.add(e);
-    }
-
+    final latest = page.events.take(homePreviewCount).toList();
     return [
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        sliver: SliverList.builder(
-          itemCount: rows.length,
-          itemBuilder: (_, i) {
-            final row = rows[i];
-            if (row is String) {
-              return Padding(
-                padding: EdgeInsets.fromLTRB(4, i == 0 ? 0 : 14, 4, 8),
-                child: Text(
-                  row.toUpperCase(),
-                  style: const TextStyle(
-                    color: VG.mutedForeground,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1,
-                  ),
-                ),
-              );
-            }
-            return Padding(padding: const EdgeInsets.only(bottom: 8), child: IncidentTile(row as Incident));
-          },
+        sliver: SliverList.separated(
+          itemCount: latest.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (_, i) => IncidentTile(latest[i]),
         ),
       ),
-      if (page.total > page.events.length)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: OutlinedButton(
-              onPressed: () => context.go('/incidents'),
-              child: Text('See all ${page.total} incidents'),
-            ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: OutlinedButton.icon(
+            onPressed: () => context.go('/incidents'),
+            icon: const Icon(Icons.list_alt_rounded, size: 20),
+            label: Text(page.total > latest.length ? 'See all ${page.total} incidents' : 'Open incidents'),
           ),
         ),
+      ),
     ];
   }
-}
-
-/// "Today", "Yesterday", or the date.
-String dayLabel(DateTime t, {DateTime? now}) {
-  final today = DateUtils.dateOnly(now ?? DateTime.now());
-  final d = DateUtils.dateOnly(t);
-  final diff = today.difference(d).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  if (d.year == today.year) return DateFormat('EEEE, d MMM').format(d);
-  return DateFormat('d MMM yyyy').format(d);
 }
 
 class _TopBar extends ConsumerWidget {

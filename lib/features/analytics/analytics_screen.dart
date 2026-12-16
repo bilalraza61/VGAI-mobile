@@ -266,7 +266,7 @@ class _TypeBars extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
-                Icon(eventIcon(e.key), size: 18, color: theme.colorScheme.primary),
+                EventIcon(e.key, size: 18, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 72,
