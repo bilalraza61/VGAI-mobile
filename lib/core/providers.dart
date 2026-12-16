@@ -64,13 +64,17 @@ final liveProvider = StreamProvider.autoDispose<LiveState>((ref) async* {
 });
 
 final performanceTargetsProvider = FutureProvider.autoDispose<PerformanceTargets>(
-    (ref) => ref.watch(apiProvider).getPerformanceTargets());
+  (ref) => ref.watch(apiProvider).getPerformanceTargets(),
+);
 
-final incidentProvider =
-    FutureProvider.autoDispose.family<Incident, String>((ref, id) => ref.watch(apiProvider).getIncident(id));
+final incidentProvider = FutureProvider.autoDispose.family<Incident, String>(
+  (ref, id) => ref.watch(apiProvider).getIncident(id),
+);
 
-final evidenceProvider =
-    FutureProvider.autoDispose.family<Evidence, String>((ref, id) => ref.watch(apiProvider).getEvidence(id));
+final evidenceProvider = FutureProvider.autoDispose.family<Evidence, String>(
+  (ref, id) => ref.watch(apiProvider).getEvidence(id),
+);
 
-final notesProvider = FutureProvider.autoDispose
-    .family<List<IncidentNote>, String>((ref, id) => ref.watch(apiProvider).getNotes(id));
+final notesProvider = FutureProvider.autoDispose.family<List<IncidentNote>, String>(
+  (ref, id) => ref.watch(apiProvider).getNotes(id),
+);

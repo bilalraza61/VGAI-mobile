@@ -16,15 +16,17 @@ Future<void> main() async {
   // Draw behind the system bars so the navy app shows through them, instead of
   // Android's default light-grey navigation bar.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarDividerColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.light,
-    systemNavigationBarContrastEnforced: false,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarContrastEnforced: false,
+    ),
+  );
 
   if (!Env.hasSupabase) {
     runApp(const _MissingConfigApp());
@@ -41,10 +43,7 @@ Future<void> main() async {
   );
   await PushService.instance.init(prefs);
 
-  runApp(ProviderScope(
-    overrides: [prefsProvider.overrideWithValue(prefs)],
-    child: const VisionGuardApp(),
-  ));
+  runApp(ProviderScope(overrides: [prefsProvider.overrideWithValue(prefs)], child: const VisionGuardApp()));
 }
 
 /// Shown when the app was started without `--dart-define-from-file=env.json`.
@@ -53,20 +52,20 @@ class _MissingConfigApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData.dark(useMaterial3: true),
-        home: const Scaffold(
-          body: Center(
-            child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Text(
-                'Supabase is not configured.\n\n'
-                'Copy env.example.json to env.json, fill it in, and run:\n'
-                'flutter run --dart-define-from-file=env.json',
-                textAlign: TextAlign.center,
-              ),
-            ),
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData.dark(useMaterial3: true),
+    home: const Scaffold(
+      body: Center(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: Text(
+            'Supabase is not configured.\n\n'
+            'Copy env.example.json to env.json, fill it in, and run:\n'
+            'flutter run --dart-define-from-file=env.json',
+            textAlign: TextAlign.center,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

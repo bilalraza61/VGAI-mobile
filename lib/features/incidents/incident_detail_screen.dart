@@ -95,20 +95,18 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
             children: [
               _Header(inc),
               const SizedBox(height: 14),
-              _EvidenceSection(incidentId: inc.id, fallback: inc),
-              const SizedBox(height: 14),
+              // Details first: this is where the list cards' secondary info lives.
               _DetailsCard(inc),
               const SizedBox(height: 14),
+              _EvidenceSection(incidentId: inc.id, fallback: inc),
+              const SizedBox(height: 14),
               if (profile?.canHandleIncidents ?? false)
-                _Actions(
-                  incident: inc,
-                  busy: _busy,
-                  onAcknowledge: _acknowledge,
-                  onResolve: _resolve,
-                )
+                _Actions(incident: inc, busy: _busy, onAcknowledge: _acknowledge, onResolve: _resolve)
               else
-                const Text('Your role (viewer) can see incidents but not act on them.',
-                    textAlign: TextAlign.center),
+                const Text(
+                  'Your role (viewer) can see incidents but not act on them.',
+                  textAlign: TextAlign.center,
+                ),
               const SizedBox(height: 20),
               _NotesSection(
                 incidentId: inc.id,
@@ -132,24 +130,33 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = severityColor(inc.severity);
-    return Row(children: [
-      Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
-        child: Icon(eventIcon(inc.eventType), color: color, size: 28),
-      ),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${eventLabel(inc.eventType)} detected',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Wrap(spacing: 6, children: [SeverityPill(inc.severity), StatusPill(inc.status)]),
-        ]),
-      ),
-    ]);
+    return Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(eventIcon(inc.eventType), color: color, size: 28),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${eventLabel(inc.eventType)} detected',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, children: [SeverityPill(inc.severity), StatusPill(inc.status)]),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -168,47 +175,58 @@ class _EvidenceSection extends ConsumerWidget {
     final clip = api.resolveUrl(evidence?.clipUrl ?? fallback.clipUrl);
     final clipStatus = evidence?.clipStatus;
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: AspectRatio(
-          aspectRatio: 16 / 9,
-          child: snapshot == null
-              ? const _MediaPlaceholder(icon: Icons.image_not_supported_outlined, text: 'No snapshot')
-              : GestureDetector(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => _FullImage(url: snapshot, headers: api.mediaHeaders(snapshot)),
-                      fullscreenDialog: true)),
-                  child: CachedNetworkImage(
-                    imageUrl: snapshot,
-                    httpHeaders: api.mediaHeaders(snapshot),
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
-                    errorWidget: (_, _, _) => const _MediaPlaceholder(
-                        icon: Icons.broken_image_outlined, text: 'Snapshot not available yet'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: snapshot == null
+                ? const _MediaPlaceholder(icon: Icons.image_not_supported_outlined, text: 'No snapshot')
+                : GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => _FullImage(url: snapshot, headers: api.mediaHeaders(snapshot)),
+                        fullscreenDialog: true,
+                      ),
+                    ),
+                    child: CachedNetworkImage(
+                      imageUrl: snapshot,
+                      httpHeaders: api.mediaHeaders(snapshot),
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
+                      errorWidget: (_, _, _) => const _MediaPlaceholder(
+                        icon: Icons.broken_image_outlined,
+                        text: 'Snapshot not available yet',
+                      ),
+                    ),
                   ),
-                ),
+          ),
         ),
-      ),
-      const SizedBox(height: 10),
-      if (clip != null)
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => _ClipPlayer(url: clip, headers: api.mediaHeaders(clip)),
-              fullscreenDialog: true)),
-          icon: const Icon(Icons.play_circle_outline),
-          label: const Text('Play video clip'),
-        )
-      else
-        Text(
-          switch (clipStatus) {
-            'failed' => 'Video clip failed: ${evidence?.clipError ?? 'unknown error'}',
-            _ => 'Video clip is still being recorded or uploaded.',
-          },
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-    ]);
+        const SizedBox(height: 10),
+        if (clip != null)
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => _ClipPlayer(url: clip, headers: api.mediaHeaders(clip)),
+                fullscreenDialog: true,
+              ),
+            ),
+            icon: const Icon(Icons.play_circle_outline),
+            label: const Text('Play video clip'),
+          )
+        else
+          Text(
+            switch (clipStatus) {
+              'failed' => 'Video clip failed: ${evidence?.clipError ?? 'unknown error'}',
+              _ => 'Video clip is still being recorded or uploaded.',
+            },
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
+    );
   }
 }
 
@@ -219,15 +237,18 @@ class _MediaPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 36, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 6),
-            Text(text, style: Theme.of(context).textTheme.bodySmall),
-          ]),
-        ),
-      );
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 36, color: Theme.of(context).colorScheme.outline),
+          const SizedBox(height: 6),
+          Text(text, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    ),
+  );
 }
 
 class _FullImage extends StatelessWidget {
@@ -237,14 +258,15 @@ class _FullImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-        body: InteractiveViewer(
-          maxScale: 5,
-          child: Center(
-              child: CachedNetworkImage(imageUrl: url, httpHeaders: headers, fit: BoxFit.contain)),
-        ),
-      );
+    backgroundColor: Colors.black,
+    appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+    body: InteractiveViewer(
+      maxScale: 5,
+      child: Center(
+        child: CachedNetworkImage(imageUrl: url, httpHeaders: headers, fit: BoxFit.contain),
+      ),
+    ),
+  );
 }
 
 class _ClipPlayer extends StatefulWidget {
@@ -263,15 +285,18 @@ class _ClipPlayerState extends State<_ClipPlayer> {
   void initState() {
     super.initState();
     _c = VideoPlayerController.networkUrl(Uri.parse(widget.url), httpHeaders: widget.headers);
-    _c.initialize().then((_) {
-      if (!mounted) return;
-      setState(() {});
-      _c
-        ..setLooping(true)
-        ..play();
-    }).catchError((Object e) {
-      if (mounted) setState(() => _error = '$e');
-    });
+    _c
+        .initialize()
+        .then((_) {
+          if (!mounted) return;
+          setState(() {});
+          _c
+            ..setLooping(true)
+            ..play();
+        })
+        .catchError((Object e) {
+          if (mounted) setState(() => _error = '$e');
+        });
   }
 
   @override
@@ -284,24 +309,29 @@ class _ClipPlayerState extends State<_ClipPlayer> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-          backgroundColor: Colors.black, foregroundColor: Colors.white, title: const Text('Clip')),
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: const Text('Clip')),
       body: Center(
         child: _error != null
             ? Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Could not play the clip.\n$_error',
-                    textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                child: Text(
+                  'Could not play the clip.\n$_error',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70),
+                ),
               )
             : !_c.value.isInitialized
-                ? const CircularProgressIndicator()
-                : GestureDetector(
-                    onTap: () => setState(() => _c.value.isPlaying ? _c.pause() : _c.play()),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      AspectRatio(aspectRatio: _c.value.aspectRatio, child: VideoPlayer(_c)),
-                      VideoProgressIndicator(_c, allowScrubbing: true),
-                    ]),
-                  ),
+            ? const CircularProgressIndicator()
+            : GestureDetector(
+                onTap: () => setState(() => _c.value.isPlaying ? _c.pause() : _c.play()),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AspectRatio(aspectRatio: _c.value.aspectRatio, child: VideoPlayer(_c)),
+                    VideoProgressIndicator(_c, allowScrubbing: true),
+                  ],
+                ),
+              ),
       ),
     );
   }
@@ -317,15 +347,21 @@ class _DetailsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <(String, String)>[
       ('Camera', inc.cameraId),
-      ('Detected', fullTime(inc.startTime)),
+      ('Detected', '${timeAgo(inc.startTime)}\n${fullTime(inc.startTime)}'),
       ('Confidence', percent(inc.confidence)),
       if (inc.modelVersion != null) ('Model', inc.modelVersion!),
       if (inc.acknowledgedBy != null)
-        ('Acknowledged', '${inc.acknowledgedBy}'
-            '${inc.acknowledgedTime == null ? '' : '\n${fullTime(inc.acknowledgedTime!)}'}'),
+        (
+          'Acknowledged',
+          '${inc.acknowledgedBy}'
+              '${inc.acknowledgedTime == null ? '' : '\n${fullTime(inc.acknowledgedTime!)}'}',
+        ),
       if (inc.resolvedBy != null)
-        ('Resolved', '${inc.resolvedBy}'
-            '${inc.resolvedTime == null ? '' : '\n${fullTime(inc.resolvedTime!)}'}'),
+        (
+          'Resolved',
+          '${inc.resolvedBy}'
+              '${inc.resolvedTime == null ? '' : '\n${fullTime(inc.resolvedTime!)}'}',
+        ),
       if (inc.resolution != null) ('Resolution', inc.resolution!),
       ('Incident ID', inc.id),
     ];
@@ -333,16 +369,24 @@ class _DetailsCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Column(children: [
-          for (final (label, value) in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 110, child: Text(label, style: TextStyle(color: muted))),
-                Expanded(child: SelectableText(value)),
-              ]),
-            ),
-        ]),
+        child: Column(
+          children: [
+            for (final (label, value) in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 110,
+                      child: Text(label, style: TextStyle(color: muted)),
+                    ),
+                    Expanded(child: SelectableText(value)),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -365,26 +409,28 @@ class _Actions extends StatelessWidget {
     if (incident.isResolved) {
       return const Center(child: Pill('This incident is closed', color: VG.green));
     }
-    return Row(children: [
-      if (incident.isActive) ...[
+    return Row(
+      children: [
+        if (incident.isActive) ...[
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: busy ? null : onAcknowledge,
+              icon: const Icon(Icons.visibility),
+              label: const Text('Acknowledge'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
         Expanded(
-          child: FilledButton.tonalIcon(
-            onPressed: busy ? null : onAcknowledge,
-            icon: const Icon(Icons.visibility),
-            label: const Text('Acknowledge'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          child: FilledButton.icon(
+            onPressed: busy ? null : onResolve,
+            icon: const Icon(Icons.task_alt),
+            label: const Text('Resolve'),
           ),
         ),
-        const SizedBox(width: 10),
       ],
-      Expanded(
-        child: FilledButton.icon(
-          onPressed: busy ? null : onResolve,
-          icon: const Icon(Icons.task_alt),
-          label: const Text('Resolve'),
-        ),
-      ),
-    ]);
+    );
   }
 }
 
@@ -408,30 +454,38 @@ class _ResolveSheetState extends State<_ResolveSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Resolve incident',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 12),
-        RadioGroup<String>(
-          groupValue: _resolution,
-          onChanged: (v) => setState(() => _resolution = v ?? _resolution),
-          child: Column(children: [
-            for (final r in resolutionOptions)
-              RadioListTile<String>(value: r, title: Text(r), contentPadding: EdgeInsets.zero),
-          ]),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _note,
-          maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Notes (optional)'),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, (_resolution, _note.text)),
-          child: const Text('Resolve'),
-        ),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Resolve incident',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          RadioGroup<String>(
+            groupValue: _resolution,
+            onChanged: (v) => setState(() => _resolution = v ?? _resolution),
+            child: Column(
+              children: [
+                for (final r in resolutionOptions)
+                  RadioListTile<String>(value: r, title: Text(r), contentPadding: EdgeInsets.zero),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _note,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Notes (optional)'),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, (_resolution, _note.text)),
+            child: const Text('Resolve'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -474,45 +528,51 @@ class _NotesSectionState extends ConsumerState<_NotesSection> {
   Widget build(BuildContext context) {
     final notes = ref.watch(notesProvider(widget.incidentId));
     final theme = Theme.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Activity & notes',
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 8),
-      if (widget.canWrite)
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: _text,
-              minLines: 1,
-              maxLines: 4,
-              decoration:
-                  const InputDecoration(hintText: 'Add a follow-up note…', isDense: true),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Activity & notes', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        if (widget.canWrite)
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _text,
+                  minLines: 1,
+                  maxLines: 4,
+                  decoration: const InputDecoration(hintText: 'Add a follow-up note…', isDense: true),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(onPressed: widget.busy ? null : _submit, icon: const Icon(Icons.send)),
+            ],
           ),
-          const SizedBox(width: 8),
-          IconButton.filled(
-              onPressed: widget.busy ? null : _submit, icon: const Icon(Icons.send)),
-        ]),
-      const SizedBox(height: 10),
-      notes.when(
-        loading: () => const Padding(
-            padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
-        error: (e, _) => Text('Could not load notes: ${describeError(e)}'),
-        data: (list) => list.isEmpty
-            ? Text('No notes yet.', style: theme.textTheme.bodySmall)
-            : Column(children: [
-                for (final n in list)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      radius: 16,
-                      child: Icon(n.isSystem ? Icons.settings_suggest : Icons.person, size: 16),
-                    ),
-                    title: Text(n.content),
-                    subtitle: Text('${n.displayName} · ${timeAgo(n.time)}'),
-                  ),
-              ]),
-      ),
-    ]);
+        const SizedBox(height: 10),
+        notes.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (e, _) => Text('Could not load notes: ${describeError(e)}'),
+          data: (list) => list.isEmpty
+              ? Text('No notes yet.', style: theme.textTheme.bodySmall)
+              : Column(
+                  children: [
+                    for (final n in list)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          radius: 16,
+                          child: Icon(n.isSystem ? Icons.settings_suggest : Icons.person, size: 16),
+                        ),
+                        title: Text(n.content),
+                        subtitle: Text('${n.displayName} · ${timeAgo(n.time)}'),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
   }
 }

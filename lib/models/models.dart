@@ -1,25 +1,20 @@
 // Data models mirroring the VisionGuard FastAPI responses.
 // Parsing is defensive: the backend returns loosely typed dicts in places.
 
-double _d(Object? v, [double fallback = 0]) =>
-    v is num ? v.toDouble() : double.tryParse('$v') ?? fallback;
+double _d(Object? v, [double fallback = 0]) => v is num ? v.toDouble() : double.tryParse('$v') ?? fallback;
 
 double? _dn(Object? v) => v == null ? null : _d(v);
 
-int _i(Object? v, [int fallback = 0]) =>
-    v is num ? v.toInt() : int.tryParse('$v') ?? fallback;
+int _i(Object? v, [int fallback = 0]) => v is num ? v.toInt() : int.tryParse('$v') ?? fallback;
 
 String? _s(Object? v) => v?.toString();
 
-Map<String, dynamic> _map(Object? v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+Map<String, dynamic> _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 
-List<Map<String, dynamic>> _list(Object? v) => v is List
-    ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
-    : const [];
+List<Map<String, dynamic>> _list(Object? v) =>
+    v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : const [];
 
-DateTime _epoch(double seconds) =>
-    DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round());
+DateTime _epoch(double seconds) => DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round());
 
 class Incident {
   Incident({
@@ -61,32 +56,31 @@ class Incident {
   final String? resolution;
 
   DateTime get startTime => _epoch(startTs);
-  DateTime? get acknowledgedTime =>
-      acknowledgedAt == null ? null : _epoch(acknowledgedAt!);
+  DateTime? get acknowledgedTime => acknowledgedAt == null ? null : _epoch(acknowledgedAt!);
   DateTime? get resolvedTime => resolvedAt == null ? null : _epoch(resolvedAt!);
 
   bool get isActive => status == 'active';
   bool get isResolved => status == 'resolved';
 
   factory Incident.fromJson(Map<String, dynamic> j) => Incident(
-        id: '${j['id']}',
-        cameraId: _s(j['camera_id']) ?? 'unknown',
-        eventType: _s(j['event_type']) ?? 'unknown',
-        severity: (_s(j['severity']) ?? 'medium').toLowerCase(),
-        startTs: _d(j['start_ts']),
-        endTs: _d(j['end_ts']),
-        confidence: _d(j['confidence']),
-        createdAt: _d(j['created_at']),
-        status: (_s(j['status']) ?? 'active').toLowerCase(),
-        modelVersion: _s(j['model_version']),
-        snapshotUrl: _s(j['snapshot_url']),
-        clipUrl: _s(j['clip_url']),
-        acknowledgedBy: _s(j['acknowledged_by']),
-        acknowledgedAt: _dn(j['acknowledged_at']),
-        resolvedBy: _s(j['resolved_by']),
-        resolvedAt: _dn(j['resolved_at']),
-        resolution: _s(j['resolution']),
-      );
+    id: '${j['id']}',
+    cameraId: _s(j['camera_id']) ?? 'unknown',
+    eventType: _s(j['event_type']) ?? 'unknown',
+    severity: (_s(j['severity']) ?? 'medium').toLowerCase(),
+    startTs: _d(j['start_ts']),
+    endTs: _d(j['end_ts']),
+    confidence: _d(j['confidence']),
+    createdAt: _d(j['created_at']),
+    status: (_s(j['status']) ?? 'active').toLowerCase(),
+    modelVersion: _s(j['model_version']),
+    snapshotUrl: _s(j['snapshot_url']),
+    clipUrl: _s(j['clip_url']),
+    acknowledgedBy: _s(j['acknowledged_by']),
+    acknowledgedAt: _dn(j['acknowledged_at']),
+    resolvedBy: _s(j['resolved_by']),
+    resolvedAt: _dn(j['resolved_at']),
+    resolution: _s(j['resolution']),
+  );
 }
 
 class IncidentPage {
@@ -96,10 +90,8 @@ class IncidentPage {
 
   static final empty = IncidentPage(total: 0, events: const []);
 
-  factory IncidentPage.fromJson(Map<String, dynamic> j) => IncidentPage(
-        total: _i(j['total']),
-        events: _list(j['events']).map(Incident.fromJson).toList(),
-      );
+  factory IncidentPage.fromJson(Map<String, dynamic> j) =>
+      IncidentPage(total: _i(j['total']), events: _list(j['events']).map(Incident.fromJson).toList());
 }
 
 class Evidence {
@@ -110,20 +102,15 @@ class Evidence {
   final String? clipError;
 
   factory Evidence.fromJson(Map<String, dynamic> j) => Evidence(
-        snapshotUrl: _s(j['snapshot_url']),
-        clipUrl: _s(j['clip_url']),
-        clipStatus: _s(j['clip_status']),
-        clipError: _s(j['clip_error']),
-      );
+    snapshotUrl: _s(j['snapshot_url']),
+    clipUrl: _s(j['clip_url']),
+    clipStatus: _s(j['clip_status']),
+    clipError: _s(j['clip_error']),
+  );
 }
 
 class IncidentNote {
-  IncidentNote({
-    required this.id,
-    required this.content,
-    required this.createdAt,
-    required this.userName,
-  });
+  IncidentNote({required this.id, required this.content, required this.createdAt, required this.userName});
   final String id;
   final String content;
   final double createdAt;
@@ -134,15 +121,14 @@ class IncidentNote {
   /// Notes written by the backend look like "[System:dashboard] Jane".
   bool get isSystem => userName.startsWith('[System');
 
-  String get displayName =>
-      userName.replaceFirst(RegExp(r'^\[System:[^\]]*\]\s*'), '');
+  String get displayName => userName.replaceFirst(RegExp(r'^\[System:[^\]]*\]\s*'), '');
 
   factory IncidentNote.fromJson(Map<String, dynamic> j) => IncidentNote(
-        id: '${j['id']}',
-        content: _s(j['content']) ?? '',
-        createdAt: _d(j['created_at']),
-        userName: _s(j['user_name']) ?? 'Unknown',
-      );
+    id: '${j['id']}',
+    content: _s(j['content']) ?? '',
+    createdAt: _d(j['created_at']),
+    userName: _s(j['user_name']) ?? 'Unknown',
+  );
 }
 
 class CameraInfo {
@@ -167,14 +153,14 @@ class CameraInfo {
   bool get isHttpStream => source.startsWith('http://') || source.startsWith('https://');
 
   factory CameraInfo.fromJson(Map<String, dynamic> j) => CameraInfo(
-        id: '${j['id'] ?? j['camera_id']}',
-        name: _s(j['name']) ?? '${j['id']}',
-        source: _s(j['source']) ?? '',
-        status: (_s(j['status']) ?? 'offline').toLowerCase(),
-        fps: _i(j['fps'], 5),
-        enabled: j['enabled'] != false,
-        zoneId: _s(j['zone_id']),
-      );
+    id: '${j['id'] ?? j['camera_id']}',
+    name: _s(j['name']) ?? '${j['id']}',
+    source: _s(j['source']) ?? '',
+    status: (_s(j['status']) ?? 'offline').toLowerCase(),
+    fps: _i(j['fps'], 5),
+    enabled: j['enabled'] != false,
+    zoneId: _s(j['zone_id']),
+  );
 }
 
 /// One point of the backend's recent-confidence trend (last 15 events).
@@ -187,10 +173,10 @@ class ConfidencePoint {
   final DateTime time;
 
   factory ConfidencePoint.fromJson(Map<String, dynamic> j) => ConfidencePoint(
-        eventType: _s(j['event_type']) ?? 'unknown',
-        confidence: _d(j['confidence']).clamp(0.0, 1.0),
-        time: _epoch(_d(j['created_at'])),
-      );
+    eventType: _s(j['event_type']) ?? 'unknown',
+    confidence: _d(j['confidence']).clamp(0.0, 1.0),
+    time: _epoch(_d(j['created_at'])),
+  );
 }
 
 class EventStats {
@@ -221,19 +207,17 @@ class EventStats {
 
   int get openTotal => bySeverity.values.fold(0, (a, b) => a + b);
 
-  static final empty =
-      EventStats(totalEvents: 0, byType: const {}, bySeverity: const {}, avgConfidence: 0);
+  static final empty = EventStats(totalEvents: 0, byType: const {}, bySeverity: const {}, avgConfidence: 0);
 
   factory EventStats.fromJson(Map<String, dynamic> j) => EventStats(
-        totalEvents: _i(j['total_events']),
-        byType: _map(j['by_type']).map((k, v) => MapEntry(k, _i(v))),
-        bySeverity:
-            _map(j['by_severity']).map((k, v) => MapEntry(k.toLowerCase(), _i(v))),
-        avgConfidence: _d(j['avg_confidence']),
-        confidenceHistory: _list(j['confidence_history']).map(ConfidencePoint.fromJson).toList(),
-        avgProcessingDelay: _d(j['avg_processing_delay']),
-        falsePositiveRate: _d(j['false_positive_rate']),
-      );
+    totalEvents: _i(j['total_events']),
+    byType: _map(j['by_type']).map((k, v) => MapEntry(k, _i(v))),
+    bySeverity: _map(j['by_severity']).map((k, v) => MapEntry(k.toLowerCase(), _i(v))),
+    avgConfidence: _d(j['avg_confidence']),
+    confidenceHistory: _list(j['confidence_history']).map(ConfidencePoint.fromJson).toList(),
+    avgProcessingDelay: _d(j['avg_processing_delay']),
+    falsePositiveRate: _d(j['false_positive_rate']),
+  );
 }
 
 /// Performance targets from the backend's settings (`cameras` section).
@@ -335,14 +319,12 @@ class LiveBox {
   final double ageSeconds;
 
   factory LiveBox.fromJson(Map<String, dynamic> j) => LiveBox(
-        model: _s(j['model']) ?? 'unknown',
-        confidence: _d(j['confidence']),
-        cameraId: _s(j['camera_id']) ?? '',
-        bbox: (j['bbox'] is List)
-            ? (j['bbox'] as List).map((e) => _d(e)).toList()
-            : const [],
-        ageSeconds: _d(j['age_seconds']),
-      );
+    model: _s(j['model']) ?? 'unknown',
+    confidence: _d(j['confidence']),
+    cameraId: _s(j['camera_id']) ?? '',
+    bbox: (j['bbox'] is List) ? (j['bbox'] as List).map((e) => _d(e)).toList() : const [],
+    ageSeconds: _d(j['age_seconds']),
+  );
 }
 
 /// One frame of the backend's `/stream/global` server-sent events feed.
@@ -404,10 +386,10 @@ class UserProfile {
   bool get isAdmin => role == 'admin';
 
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
-        id: '${j['id']}',
-        email: _s(j['email']) ?? '',
-        name: _s(j['name']) ?? (_s(j['email']) ?? 'User').split('@').first,
-        role: (_s(j['role']) ?? 'viewer').toLowerCase(),
-        status: (_s(j['status']) ?? 'inactive').toLowerCase(),
-      );
+    id: '${j['id']}',
+    email: _s(j['email']) ?? '',
+    name: _s(j['name']) ?? (_s(j['email']) ?? 'User').split('@').first,
+    role: (_s(j['role']) ?? 'viewer').toLowerCase(),
+    status: (_s(j['status']) ?? 'inactive').toLowerCase(),
+  );
 }
