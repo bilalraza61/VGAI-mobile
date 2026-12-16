@@ -46,9 +46,9 @@ class PushService {
     }
     try {
       await Firebase.initializeApp(
-        options: const FirebaseOptions(
+        options: FirebaseOptions(
           apiKey: Env.firebaseApiKey,
-          appId: Env.firebaseAppId,
+          appId: Env.platformFirebaseAppId,
           messagingSenderId: Env.firebaseSenderId,
           projectId: Env.firebaseProjectId,
         ),
