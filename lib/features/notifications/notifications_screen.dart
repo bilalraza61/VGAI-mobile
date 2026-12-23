@@ -19,22 +19,30 @@ final liveTotalProvider = Provider<int?>(
   (ref) => ref.watch(liveProvider.select((s) => s.value?.snapshot?.recentEvents.total)),
 );
 
-/// Number on the bell. The live feed counts active alerts; acknowledged ones
-/// are fetched alongside. Recounted when a new alert arrives, when the active
-/// count changes (acknowledge/resolve), and every 30 s for changes made on the
-/// dashboard by other operators.
-final openAlertsProvider = FutureProvider.autoDispose<int>((ref) async {
+/// Alerts someone has acknowledged but nobody has resolved yet, or null
+/// while unknown (offline, or the live feed not connected). Recounted when a
+/// new alert arrives, when the active count changes (acknowledge/resolve), and
+/// every 30 s for changes made on the dashboard by other operators.
+final acknowledgedCountProvider = FutureProvider.autoDispose<int?>((ref) async {
   final active = ref.watch(liveProvider.select((s) => s.value?.snapshot?.activeEvents.total));
   ref.watch(liveTotalProvider);
   final timer = Timer(const Duration(seconds: 30), ref.invalidateSelf);
   ref.onDispose(timer.cancel);
-  if (active == null) return 0;
+  if (active == null) return null;
   try {
-    final acknowledged = await ref.watch(apiProvider).listIncidents(status: 'acknowledged', limit: 1);
-    return openAlertCount(active: active, acknowledged: acknowledged.total);
+    return (await ref.watch(apiProvider).listIncidents(status: 'acknowledged', limit: 1)).total;
   } catch (_) {
-    return active; // offline: the live count is the best we have
+    return null;
   }
+});
+
+/// Number on the bell: active alerts from the live feed plus acknowledged ones.
+final openAlertsProvider = FutureProvider.autoDispose<int>((ref) async {
+  final active = ref.watch(liveProvider.select((s) => s.value?.snapshot?.activeEvents.total));
+  if (active == null) return 0;
+  // Offline, the live count is the best we have.
+  final acknowledged = await ref.watch(acknowledgedCountProvider.future) ?? 0;
+  return openAlertCount(active: active, acknowledged: acknowledged);
 });
 
 /// Recent alerts for the notifications list, reloaded when a new one arrives.

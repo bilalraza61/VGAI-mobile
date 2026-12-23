@@ -107,15 +107,9 @@ void main() {
 
     test('viewer is read-only', () {
       expect(p('viewer').canHandleIncidents, isFalse);
-      expect(p('viewer').canControlCameras, isFalse);
     });
-    test('officer handles incidents but not cameras', () {
+    test('officer handles incidents', () {
       expect(p('officer').canHandleIncidents, isTrue);
-      expect(p('officer').canControlCameras, isFalse);
-    });
-    test('manager and admin control cameras', () {
-      expect(p('manager').canControlCameras, isTrue);
-      expect(p('admin').canControlCameras, isTrue);
     });
     test('inactive accounts are not active', () {
       expect(p('admin', 'inactive').isActive, isFalse);

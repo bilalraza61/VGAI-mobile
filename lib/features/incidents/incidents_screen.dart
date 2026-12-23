@@ -7,6 +7,7 @@ import '../../core/ui.dart';
 import '../../models/models.dart';
 import '../../widgets/connection_banner.dart';
 import '../../widgets/incident_tile.dart';
+import '../notifications/notifications_screen.dart' show acknowledgedCountProvider;
 
 class IncidentsScreen extends ConsumerStatefulWidget {
   const IncidentsScreen({super.key, this.initialStatus});
@@ -176,14 +177,27 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
   /// Status chips (active by default), then any filters set in the panel as
   /// tags with a cross to remove them.
   Widget _appliedFilters() {
+    // A dot on Acknowledged while any acknowledged alert is still waiting to
+    // be resolved, so nobody forgets to come back to them.
+    final acknowledgedWaiting = (ref.watch(acknowledgedCountProvider).value ?? 0) > 0;
     Widget status(String key) => ChoiceChip(
-      label: Text(_statuses[key]!),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_statuses[key]!),
+          if (key == 'acknowledged' && acknowledgedWaiting) ...[
+            const SizedBox(width: 7),
+            const RecDot(color: VG.amber, size: 8),
+          ],
+        ],
+      ),
       selected: _status == key,
       onSelected: (_) {
         setState(() => _status = key);
         _reload();
       },
     );
+
     final tags = <(String, VoidCallback)>[
       if (_status == null) ('All statuses', () => _status = 'active'),
       if (_severity != null) (_severities[_severity]!, () => _severity = null),
