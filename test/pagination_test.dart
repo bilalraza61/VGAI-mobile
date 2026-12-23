@@ -16,4 +16,11 @@ void main() {
     expect(pageRangeLabel(0, 20, 7), '1–7 of 7');
     expect(pageRangeLabel(0, 20, 0), '0 of 0');
   });
+
+  test('Incidents opens on active alerts unless the link asks otherwise', () {
+    expect(statusFromLink(null), 'active');
+    expect(statusFromLink(''), 'active');
+    expect(statusFromLink('all'), isNull);
+    expect(statusFromLink('resolved'), 'resolved');
+  });
 }

@@ -74,7 +74,42 @@ class NotificationsScreen extends ConsumerStatefulWidget {
   ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
+enum NotificationShow { all, open, resolved }
+
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  NotificationShow _show = NotificationShow.all;
+
+  /// Alert type to show, or null for every type.
+  String? _type;
+
+  int get _activeFilters => (_show == NotificationShow.all ? 0 : 1) + (_type == null ? 0 : 1);
+
+  bool _matches(Incident e) {
+    final typeOk = _type == null || e.eventType.toLowerCase().contains(_type!);
+    final showOk = switch (_show) {
+      NotificationShow.all => true,
+      NotificationShow.open => e.status != 'resolved',
+      NotificationShow.resolved => e.status == 'resolved',
+    };
+    return typeOk && showOk;
+  }
+
+  Future<void> _openFilters() async {
+    final result = await showModalBottomSheet<(NotificationShow, String?)>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _FilterSheet(show: _show, type: _type),
+    );
+    if (result != null) {
+      setState(() {
+        _show = result.$1;
+        _type = result.$2;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final feed = ref.watch(notificationsFeedProvider);
@@ -86,11 +121,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         title: const Text('Notifications'),
         actions: [
           IconButton(
-            tooltip: 'Notification settings',
-            onPressed: () => context.go('/settings'),
-            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Filter notifications',
+            onPressed: _openFilters,
+            icon: Badge(
+              isLabelVisible: _activeFilters > 0,
+              backgroundColor: VG.primary,
+              textColor: VG.background,
+              label: Text('$_activeFilters'),
+              child: const Icon(Icons.tune_rounded),
+            ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
@@ -138,26 +179,50 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       );
     }
 
-    final open = page.events.where((e) => e.status != 'resolved').toList();
-    final closed = page.events.where((e) => e.status == 'resolved').toList();
+    final shown = page.events.where(_matches).toList();
+    if (shown.isEmpty) {
+      return ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 100),
+            child: MessageView(
+              icon: Icons.filter_alt_off_outlined,
+              title: 'No alerts match these filters',
+              message: 'Change or clear the filters to see more.',
+            ),
+          ),
+          Center(
+            child: TextButton(
+              onPressed: () => setState(() {
+                _show = NotificationShow.all;
+                _type = null;
+              }),
+              child: const Text('Clear filters'),
+            ),
+          ),
+        ],
+      );
+    }
+    final open = shown.where((e) => e.status != 'resolved').toList();
+    final closed = shown.where((e) => e.status == 'resolved').toList();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         if (offline) ...[const ConnectionBanner(), const SizedBox(height: 12)],
         if (open.isNotEmpty) ...[
-          const _Heading('Needs action'),
-          for (final e in open) _NotificationTile(e, isNew: true),
-          const SizedBox(height: 12),
+          _Heading('Needs action', count: open.length),
+          Panel(dividerIndent: 72, children: [for (final e in open) _NotificationTile(e, isNew: true)]),
+          const SizedBox(height: 20),
         ],
         if (closed.isNotEmpty) ...[
-          const _Heading('Resolved'),
-          for (final e in closed) _NotificationTile(e, isNew: false),
+          _Heading('Resolved', count: closed.length),
+          Panel(dividerIndent: 72, children: [for (final e in closed) _NotificationTile(e, isNew: false)]),
         ],
         if (page.total > page.events.length)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 16),
             child: OutlinedButton(
-              onPressed: () => context.go('/incidents'),
+              onPressed: () => context.go('/incidents?status=all'),
               child: Text('See all ${page.total} incidents'),
             ),
           ),
@@ -167,15 +232,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+  const _Heading(this.text, {required this.count});
   final String text;
+  final int count;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-    child: Text(
-      text.toUpperCase(),
-      style: const TextStyle(color: VG.mutedForeground, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1),
+    padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+    child: Row(
+      children: [
+        Text(text, style: VGText.section.copyWith(fontSize: 16.5)),
+        const SizedBox(width: 8),
+        Text('$count', style: VGText.meta),
+      ],
     ),
   );
 }
@@ -190,62 +259,133 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = severityColor(incident.severity);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: isNew ? VG.primary.withValues(alpha: 0.08) : VG.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(VG.radius),
-          side: BorderSide(color: isNew ? VG.primary.withValues(alpha: 0.35) : VG.secondary),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => context.push('/incident/${incident.id}'),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-            child: Row(
+    return InkWell(
+      onTap: () => context.push('/incident/${incident.id}'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 13, 16, 13),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: isNew ? 0.16 : 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Center(child: EventIcon(incident.eventType, color: color, size: 21)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${eventLabel(incident.eventType)} detected',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: VGText.rowTitle.copyWith(color: isNew ? VG.foreground : VG.sidebarForeground),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${titleCase(incident.severity)} on ${incident.cameraId}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: VGText.meta,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(child: EventIcon(incident.eventType, color: color, size: 22)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${titleCase(incident.severity)} · ${eventLabel(incident.eventType)} detected',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: isNew ? FontWeight.w700 : FontWeight.w600),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${incident.cameraId} · ${timeAgo(incident.startTime)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: VG.mutedForeground, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-                if (isNew)
-                  Container(
-                    width: 9,
-                    height: 9,
-                    margin: const EdgeInsets.only(left: 8),
-                    decoration: const BoxDecoration(color: VG.primary, shape: BoxShape.circle),
-                  ),
+                Text(timeAgo(incident.startTime), style: VGText.small),
+                const SizedBox(height: 6),
+                if (isNew) const RecDot(color: VG.primary, size: 8) else const SizedBox(height: 8),
               ],
             ),
-          ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Choose which alerts the list shows.
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet({required this.show, required this.type});
+  final NotificationShow show;
+  final String? type;
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  late NotificationShow _show = widget.show;
+  late String? _type = widget.type;
+
+  static const _types = {'weapon': 'Weapon', 'fire': 'Fire', 'fall': 'Fall'};
+
+  @override
+  Widget build(BuildContext context) {
+    Widget choice(String label, bool selected, VoidCallback onTap, {Widget? icon}) =>
+        ChoiceChip(avatar: icon, label: Text(label), selected: selected, onSelected: (_) => setState(onTap));
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetBottomInset(context)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Filter alerts', style: VGText.title),
+          const SizedBox(height: 20),
+          const Text('Show', style: VGText.rowTitle),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              choice('All', _show == NotificationShow.all, () => _show = NotificationShow.all),
+              choice('Needs action', _show == NotificationShow.open, () => _show = NotificationShow.open),
+              choice('Resolved', _show == NotificationShow.resolved, () => _show = NotificationShow.resolved),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Text('Alert type', style: VGText.rowTitle),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              choice('Any type', _type == null, () => _type = null),
+              for (final e in _types.entries)
+                choice(
+                  e.value,
+                  _type == e.key,
+                  () => _type = e.key,
+                  icon: EventIcon(e.key, size: 16, color: _type == e.key ? Colors.white : VG.mutedForeground),
+                ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context, (NotificationShow.all, null)),
+                  child: const Text('Clear'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context, (_show, _type)),
+                  child: const Text('Show alerts'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

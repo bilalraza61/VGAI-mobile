@@ -38,9 +38,27 @@ class LiveCameraScreen extends ConsumerWidget {
           AspectRatio(
             aspectRatio: 16 / 9,
             child: cam.isHttpStream
-                ? MjpegView(
-                    url: cam.source,
-                    overlay: _BoxOverlay(boxes: boxes),
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      MjpegView(
+                        url: cam.source,
+                        overlay: _BoxOverlay(boxes: boxes),
+                      ),
+                      const Viewfinder(inset: 12, arm: 18),
+                      if (cam.isOnline)
+                        const Positioned(
+                          top: 18,
+                          left: 22,
+                          child: Row(
+                            children: [
+                              RecDot(size: 8),
+                              SizedBox(width: 6),
+                              Text('Live', style: VGText.osd),
+                            ],
+                          ),
+                        ),
+                    ],
                   )
                 : const ColoredBox(
                     color: VG.sidebar,
@@ -71,42 +89,51 @@ class LiveCameraScreen extends ConsumerWidget {
                   ),
           ),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Panel(
                   children: [
-                    Pill(
-                      cam.isOnline ? 'AI processing on' : 'AI processing off',
+                    _StatusRow(
+                      icon: Icons.memory_rounded,
+                      label: 'AI detection',
+                      value: cam.isOnline ? 'On' : 'Off',
                       color: cam.isOnline ? VG.green : VG.mutedForeground,
                     ),
-                    const SizedBox(width: 8),
-                    if (boxes.isNotEmpty)
-                      Pill(
-                        '${boxes.length} live detection${boxes.length == 1 ? '' : 's'}',
-                        color: severityColor('critical'),
-                        icon: Icons.radar,
-                      ),
+                    if (cam.isOnline)
+                      _StatusRow(icon: Icons.speed_rounded, label: 'Frame rate', value: '${cam.fps} fps'),
+                    _StatusRow(
+                      icon: Icons.radar_rounded,
+                      label: 'Detections right now',
+                      value: boxes.isEmpty ? 'None' : '${boxes.length}',
+                      color: boxes.isEmpty ? null : VG.red,
+                    ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                if (canControl)
-                  FilledButton.tonalIcon(
-                    onPressed: () => toggleCamera(context, ref, cam),
-                    icon: Icon(cam.isOnline ? Icons.stop_circle_outlined : Icons.play_circle_outline),
-                    label: Text(cam.isOnline ? 'Stop processing' : 'Start processing'),
-                  ),
-                const SizedBox(height: 20),
-                Text(
-                  'Recent incidents on this camera',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
+                if (canControl) ...[
+                  const SizedBox(height: 14),
+                  cam.isOnline
+                      ? OutlinedButton.icon(
+                          onPressed: () => toggleCamera(context, ref, cam),
+                          icon: const Icon(Icons.stop_circle_outlined),
+                          label: const Text('Stop detection'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () => toggleCamera(context, ref, cam),
+                          icon: const Icon(Icons.play_circle_outline),
+                          label: const Text('Start detection'),
+                        ),
+                ],
+                const SizedBox(height: 26),
+                const SectionTitle('Recent incidents here'),
                 if (recent.isEmpty)
-                  Text('None among the latest incidents.', style: Theme.of(context).textTheme.bodySmall)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('Nothing among the latest incidents came from this camera.', style: VGText.meta),
+                  )
                 else
-                  for (final e in recent) ...[IncidentTile(e), const SizedBox(height: 8)],
+                  IncidentLog(recent),
               ],
             ),
           ),
@@ -114,6 +141,31 @@ class LiveCameraScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _StatusRow extends StatelessWidget {
+  const _StatusRow({required this.icon, required this.label, required this.value, this.color});
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    child: Row(
+      children: [
+        Icon(icon, size: 19, color: VG.mutedForeground),
+        const SizedBox(width: 12),
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
+        if (color != null) ...[RecDot(color: color!, size: 7), const SizedBox(width: 7)],
+        Text(
+          value,
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color ?? VG.foreground),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Draws detection boxes. Box coordinates are in the model's 640x640 input space,
