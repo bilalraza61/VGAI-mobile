@@ -115,4 +115,11 @@ void main() {
       expect(p('admin', 'inactive').isActive, isFalse);
     });
   });
+
+  test('live cameras come first, keeping the server order in each group', () {
+    CameraInfo cam(String id, String status) =>
+        CameraInfo.fromJson({'id': id, 'name': id, 'status': status, 'source': 'rtsp://x'});
+    final sorted = liveFirst([cam('a', 'offline'), cam('b', 'online'), cam('c', 'offline'), cam('d', 'online')]);
+    expect(sorted.map((c) => c.id), ['b', 'd', 'a', 'c']);
+  });
 }

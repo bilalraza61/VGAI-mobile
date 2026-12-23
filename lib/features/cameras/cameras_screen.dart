@@ -15,7 +15,8 @@ class CamerasScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final live = ref.watch(liveProvider);
-    final cams = live.value?.snapshot?.cameras;
+    final raw = live.value?.snapshot?.cameras;
+    final cams = raw == null ? null : liveFirst(raw);
 
     return Scaffold(
       appBar: AppBar(

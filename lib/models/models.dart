@@ -392,3 +392,9 @@ class UserProfile {
     status: (_s(j['status']) ?? 'inactive').toLowerCase(),
   );
 }
+
+/// Live cameras first, then the rest; each group keeps the server's order.
+List<CameraInfo> liveFirst(List<CameraInfo> cams) => [
+  ...cams.where((c) => c.isOnline),
+  ...cams.where((c) => !c.isOnline),
+];
