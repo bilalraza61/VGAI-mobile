@@ -306,6 +306,7 @@ class _WatchPanel extends StatelessWidget {
   void _showSystem(BuildContext context, LiveSnapshot snap) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,

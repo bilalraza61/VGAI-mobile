@@ -155,6 +155,8 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
   Future<void> _openFilters() async {
     final result = await showModalBottomSheet<IncidentFilters>(
       context: context,
+      // Above the bottom navigation bar, not inside the tab.
+      useRootNavigator: true,
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
@@ -174,16 +176,13 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
   /// Status chips (active by default), then any filters set in the panel as
   /// tags with a cross to remove them.
   Widget _appliedFilters() {
-    Widget status(String key) => Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(_statuses[key]!),
-        selected: _status == key,
-        onSelected: (_) {
-          setState(() => _status = key);
-          _reload();
-        },
-      ),
+    Widget status(String key) => ChoiceChip(
+      label: Text(_statuses[key]!),
+      selected: _status == key,
+      onSelected: (_) {
+        setState(() => _status = key);
+        _reload();
+      },
     );
     final tags = <(String, VoidCallback)>[
       if (_status == null) ('All statuses', () => _status = 'active'),
@@ -194,10 +193,15 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        // Centred; wraps onto a second line on narrow phones rather than clipping.
+        Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-          child: Row(children: [for (final k in _statuses.keys) status(k)]),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final k in _statuses.keys) status(k)],
+          ),
         ),
         if (tags.isNotEmpty)
           SingleChildScrollView(
@@ -462,74 +466,76 @@ class _IncidentFilterSheetState extends State<_IncidentFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetBottomInset(context)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('Filter incidents', style: VGText.title),
-          const SizedBox(height: 20),
-          Material(
-            color: VG.muted,
-            borderRadius: BorderRadius.circular(VG.radius),
-            clipBehavior: Clip.antiAlias,
-            child: SwitchListTile(
-              title: const Text('Show all statuses'),
-              subtitle: const Text('Active, acknowledged and resolved together'),
-              value: _status == null,
-              onChanged: (v) => setState(() => _status = v ? null : 'active'),
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetBottomInset(context)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Filter incidents', style: VGText.title),
+            const SizedBox(height: 20),
+            Material(
+              color: VG.muted,
+              borderRadius: BorderRadius.circular(VG.radius),
+              clipBehavior: Clip.antiAlias,
+              child: SwitchListTile(
+                title: const Text('Show all statuses'),
+                subtitle: const Text('Active, acknowledged and resolved together'),
+                value: _status == null,
+                onChanged: (v) => setState(() => _status = v ? null : 'active'),
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          _group(
-            'Severity',
-            'Any severity',
-            _severities,
-            _severity,
-            (v) => _severity = v,
-            icon: (k, selected) => Icon(Icons.circle, size: 10, color: severityColor(k)),
-          ),
-          const SizedBox(height: 20),
-          _group(
-            'Alert type',
-            'Any type',
-            _types,
-            _type,
-            (v) => _type = v,
-            icon: (k, selected) => EventIcon(k, size: 16, color: selected ? Colors.white : VG.mutedForeground),
-          ),
-          const SizedBox(height: 20),
-          _group('Period', 'Any time', _periods, _period, (v) => _period = v),
-          const SizedBox(height: 28),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop<IncidentFilters>(context, (
-                    status: 'active',
-                    severity: null,
-                    type: null,
-                    period: null,
-                  )),
-                  child: const Text('Clear'),
+            const SizedBox(height: 20),
+            _group(
+              'Severity',
+              'Any severity',
+              _severities,
+              _severity,
+              (v) => _severity = v,
+              icon: (k, selected) => Icon(Icons.circle, size: 10, color: severityColor(k)),
+            ),
+            const SizedBox(height: 20),
+            _group(
+              'Alert type',
+              'Any type',
+              _types,
+              _type,
+              (v) => _type = v,
+              icon: (k, selected) => EventIcon(k, size: 16, color: selected ? Colors.white : VG.mutedForeground),
+            ),
+            const SizedBox(height: 20),
+            _group('Period', 'Any time', _periods, _period, (v) => _period = v),
+            const SizedBox(height: 28),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop<IncidentFilters>(context, (
+                      status: 'active',
+                      severity: null,
+                      type: null,
+                      period: null,
+                    )),
+                    child: const Text('Clear'),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.pop<IncidentFilters>(context, (
-                    status: _status,
-                    severity: _severity,
-                    type: _type,
-                    period: _period,
-                  )),
-                  child: const Text('Show incidents'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop<IncidentFilters>(context, (
+                      status: _status,
+                      severity: _severity,
+                      type: _type,
+                      period: _period,
+                    )),
+                    child: const Text('Show incidents'),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
