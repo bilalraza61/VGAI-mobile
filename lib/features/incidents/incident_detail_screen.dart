@@ -75,41 +75,62 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
     final incident = ref.watch(incidentProvider(widget.id));
     final profile = ref.watch(authProvider).profile;
 
+    final canAct = profile?.canHandleIncidents ?? false;
+    final loaded = incident.value;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Incident'),
-        actions: [IconButton(onPressed: _refreshAll, icon: const Icon(Icons.refresh))],
+        actions: [
+          IconButton(tooltip: 'Refresh', onPressed: _refreshAll, icon: const Icon(Icons.refresh_rounded)),
+          const SizedBox(width: 8),
+        ],
       ),
+      // Response buttons stay under the thumb while the facts scroll.
+      bottomNavigationBar: loaded == null || loaded.isResolved || !canAct
+          ? null
+          : _Actions(incident: loaded, busy: _busy, onAcknowledge: _acknowledge, onResolve: _resolve),
       body: incident.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => MessageView(
           icon: Icons.error_outline,
-          title: 'Could not load this incident',
+          title: "Couldn't load this incident",
           message: describeError(e),
           onRetry: _refreshAll,
         ),
         data: (inc) => RefreshIndicator(
           onRefresh: () async => _refreshAll(),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
             children: [
-              _Header(inc),
-              const SizedBox(height: 14),
-              // Footage first, then the response buttons, then the facts:
-              // the order a responder needs them in.
+              // Footage first, then what it is, then the timeline: the order
+              // a responder needs them in.
               _EvidenceSection(incidentId: inc.id, fallback: inc),
-              const SizedBox(height: 14),
-              if (profile?.canHandleIncidents ?? false)
-                _Actions(incident: inc, busy: _busy, onAcknowledge: _acknowledge, onResolve: _resolve)
-              else
-                const Text('Your role (viewer) can see incidents but not act on them.', textAlign: TextAlign.center),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
+              _Header(inc),
+              if (!canAct) ...[
+                const SizedBox(height: 14),
+                const _Note(icon: Icons.visibility_outlined, text: 'Viewers can see incidents but not act on them.'),
+              ],
+              if (inc.isResolved) ...[
+                const SizedBox(height: 14),
+                _Note(
+                  icon: Icons.task_alt_rounded,
+                  color: VG.green,
+                  text: inc.resolution == null ? 'This incident is closed.' : 'Closed as ${inc.resolution}.',
+                ),
+              ],
+              const SizedBox(height: 22),
+              const SectionTitle('Timeline'),
+              _Timeline(inc),
+              const SizedBox(height: 22),
+              const SectionTitle('Details'),
               _DetailsCard(inc),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               _NotesSection(
                 incidentId: inc.id,
                 // The backend accepts follow-up notes only once an incident is resolved.
-                canWrite: (profile?.canHandleIncidents ?? false) && inc.isResolved,
+                canWrite: canAct && inc.isResolved,
                 busy: _busy,
                 onAdd: _addNote,
               ),
@@ -117,6 +138,117 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text, this.color = VG.mutedForeground});
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(VG.radius)),
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text, style: TextStyle(color: color == VG.mutedForeground ? VG.sidebarForeground : color)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What happened to the incident, in order. A real sequence, so it is drawn
+/// as one: done steps are filled, the next step is hollow.
+class _Timeline extends StatelessWidget {
+  const _Timeline(this.inc);
+  final Incident inc;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = <(String, String?, DateTime?, bool, Color)>[
+      (
+        'Detected by ${inc.cameraId}',
+        '${percent(inc.confidence)} confidence',
+        inc.startTime,
+        true,
+        severityColor(inc.severity),
+      ),
+      (
+        'Acknowledged',
+        inc.acknowledgedBy,
+        inc.acknowledgedTime,
+        inc.acknowledgedBy != null || inc.status != 'active',
+        VG.amber,
+      ),
+      ('Resolved', inc.resolvedBy, inc.resolvedTime, inc.isResolved, VG.green),
+    ];
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      dividerIndent: 0,
+      children: [
+        Column(
+          children: [
+            for (final (i, (title, who, at, done, color)) in steps.indexed)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 14,
+                            height: 14,
+                            margin: const EdgeInsets.only(top: 3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: done ? color : Colors.transparent,
+                              border: Border.all(color: done ? color : VG.accent, width: 2),
+                            ),
+                          ),
+                          if (i < steps.length - 1)
+                            Expanded(
+                              child: Container(width: 2, color: done ? color.withValues(alpha: 0.45) : VG.secondary),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: VGText.rowTitle.copyWith(color: done ? VG.foreground : VG.mutedForeground),
+                            ),
+                            if (done && (who != null || at != null)) ...[
+                              const SizedBox(height: 3),
+                              Text([?who, if (at != null) fullTime(at)].join(', '), style: VGText.meta),
+                            ] else if (!done) ...[
+                              const SizedBox(height: 3),
+                              const Text('Waiting', style: VGText.meta),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -131,22 +263,28 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
-          child: Center(child: EventIcon(inc.eventType, color: color, size: 28)),
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle),
+          child: Center(child: EventIcon(inc.eventType, color: color, size: 26)),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '${eventLabel(inc.eventType)} detected',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-              ),
+              Text('${eventLabel(inc.eventType)} detected', style: VGText.title),
               const SizedBox(height: 6),
-              Wrap(spacing: 6, children: [SeverityPill(inc.severity), StatusPill(inc.status)]),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SeverityPill(inc.severity),
+                  StatusPill(inc.status),
+                  Text(timeAgo(inc.startTime), style: VGText.small),
+                ],
+              ),
             ],
           ),
         ),
@@ -174,29 +312,65 @@ class _EvidenceSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(VG.radiusFrame + 4),
           child: AspectRatio(
             aspectRatio: 16 / 9,
-            child: snapshot == null
-                ? const _MediaPlaceholder(icon: Icons.image_not_supported_outlined, text: 'No snapshot')
-                : GestureDetector(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => _FullImage(url: snapshot, headers: api.mediaHeaders(snapshot)),
-                        fullscreenDialog: true,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                snapshot == null
+                    ? const _MediaPlaceholder(icon: Icons.image_not_supported_outlined, text: 'No snapshot')
+                    : GestureDetector(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => _FullImage(url: snapshot, headers: api.mediaHeaders(snapshot)),
+                            fullscreenDialog: true,
+                          ),
+                        ),
+                        child: CachedNetworkImage(
+                          imageUrl: snapshot,
+                          httpHeaders: api.mediaHeaders(snapshot),
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
+                          errorWidget: (_, _, _) => const _MediaPlaceholder(
+                            icon: Icons.broken_image_outlined,
+                            text: 'Snapshot not available yet',
+                          ),
+                        ),
                       ),
-                    ),
-                    child: CachedNetworkImage(
-                      imageUrl: snapshot,
-                      httpHeaders: api.mediaHeaders(snapshot),
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
-                      errorWidget: (_, _, _) => const _MediaPlaceholder(
-                        icon: Icons.broken_image_outlined,
-                        text: 'Snapshot not available yet',
+                const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, 0.3, 0.7, 1],
+                        colors: [Color(0x80000000), Colors.transparent, Colors.transparent, Color(0x80000000)],
                       ),
                     ),
                   ),
+                ),
+                const Viewfinder(),
+                Positioned(
+                  top: 14,
+                  left: 16,
+                  child: Row(
+                    children: [
+                      const RecDot(size: 7),
+                      const SizedBox(width: 6),
+                      Text(fallback.cameraId, style: VGText.osd.copyWith(fontSize: 13)),
+                    ],
+                  ),
+                ),
+                Positioned(bottom: 14, left: 16, child: Text(fullTime(fallback.startTime), style: VGText.osd)),
+                if (snapshot != null)
+                  const Positioned(
+                    bottom: 10,
+                    right: 12,
+                    child: IgnorePointer(child: Icon(Icons.zoom_out_map_rounded, color: Colors.white70, size: 18)),
+                  ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -209,7 +383,7 @@ class _EvidenceSection extends ConsumerWidget {
               ),
             ),
             icon: const Icon(Icons.play_circle_outline),
-            label: const Text('Play video clip'),
+            label: const Text('Play the recorded clip'),
           )
         else
           Text(
@@ -342,47 +516,28 @@ class _DetailsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <(String, String)>[
       ('Camera', inc.cameraId),
-      ('Detected', '${timeAgo(inc.startTime)}\n${fullTime(inc.startTime)}'),
+      ('Detected at', fullTime(inc.startTime)),
       ('Confidence', percent(inc.confidence)),
       if (inc.modelVersion != null) ('Model', inc.modelVersion!),
-      if (inc.acknowledgedBy != null)
-        (
-          'Acknowledged',
-          '${inc.acknowledgedBy}'
-              '${inc.acknowledgedTime == null ? '' : '\n${fullTime(inc.acknowledgedTime!)}'}',
-        ),
-      if (inc.resolvedBy != null)
-        (
-          'Resolved',
-          '${inc.resolvedBy}'
-              '${inc.resolvedTime == null ? '' : '\n${fullTime(inc.resolvedTime!)}'}',
-        ),
       if (inc.resolution != null) ('Resolution', inc.resolution!),
       ('Incident ID', inc.id),
     ];
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Column(
-          children: [
-            for (final (label, value) in rows)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 110,
-                      child: Text(label, style: TextStyle(color: muted)),
-                    ),
-                    Expanded(child: SelectableText(value)),
-                  ],
+    return Panel(
+      children: [
+        for (final (label, value) in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 112, child: Text(label, style: VGText.meta.copyWith(fontSize: 14))),
+                Expanded(
+                  child: SelectableText(value, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14.5)),
                 ),
-              ),
-          ],
-        ),
-      ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -396,33 +551,40 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (incident.isResolved) {
-      return const Center(child: Pill('This incident is closed', color: VG.green));
-    }
-    return Row(
-      children: [
-        if (incident.isActive) ...[
-          Expanded(
-            child: FilledButton.tonalIcon(
-              onPressed: busy ? null : onAcknowledge,
-              icon: const Icon(Icons.visibility),
-              label: const Text('Acknowledge', maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+    return Container(
+      decoration: const BoxDecoration(
+        color: VG.sidebar,
+        border: Border(top: BorderSide(color: VG.card, width: 1.5)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            children: [
+              if (incident.isActive) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : onAcknowledge,
+                    icon: const Icon(Icons.visibility_outlined, size: 20),
+                    label: const Text('Acknowledge', maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: busy ? null : onResolve,
+                  style: FilledButton.styleFrom(backgroundColor: VG.green, foregroundColor: VG.background),
+                  icon: const Icon(Icons.task_alt_rounded, size: 20),
+                  label: const Text('Resolve'),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(width: 10),
-        ],
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: busy ? null : onResolve,
-            icon: const Icon(Icons.task_alt),
-            label: const Text('Resolve'),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -451,11 +613,10 @@ class _ResolveSheetState extends State<_ResolveSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Resolve incident',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
+          const Text('Resolve incident', style: VGText.title),
+          const SizedBox(height: 4),
+          const Text('What was it?', style: VGText.meta),
+          const SizedBox(height: 8),
           RadioGroup<String>(
             groupValue: _resolution,
             onChanged: (v) => setState(() => _resolution = v ?? _resolution),
@@ -475,7 +636,8 @@ class _ResolveSheetState extends State<_ResolveSheet> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => Navigator.pop(context, (_resolution, _note.text)),
-            child: const Text('Resolve'),
+            style: FilledButton.styleFrom(backgroundColor: VG.green, foregroundColor: VG.background),
+            child: const Text('Resolve incident'),
           ),
         ],
       ),
@@ -515,12 +677,10 @@ class _NotesSectionState extends ConsumerState<_NotesSection> {
   @override
   Widget build(BuildContext context) {
     final notes = ref.watch(notesProvider(widget.incidentId));
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Activity & notes', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
+        const SectionTitle('Notes'),
         if (widget.canWrite)
           Row(
             children: [
@@ -529,7 +689,7 @@ class _NotesSectionState extends ConsumerState<_NotesSection> {
                   controller: _text,
                   minLines: 1,
                   maxLines: 4,
-                  decoration: const InputDecoration(hintText: 'Add a follow-up note…', isDense: true),
+                  decoration: const InputDecoration(hintText: 'Add a follow-up note'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -544,18 +704,20 @@ class _NotesSectionState extends ConsumerState<_NotesSection> {
           ),
           error: (e, _) => Text('Could not load notes: ${describeError(e)}'),
           data: (list) => list.isEmpty
-              ? Text('No notes yet.', style: theme.textTheme.bodySmall)
+              ? const Text('No notes yet. Notes can be added once the incident is resolved.', style: VGText.meta)
               : Column(
                   children: [
                     for (final n in list)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: CircleAvatar(
-                          radius: 16,
-                          child: Icon(n.isSystem ? Icons.settings_suggest : Icons.person, size: 16),
+                          radius: 17,
+                          backgroundColor: VG.muted,
+                          foregroundColor: VG.sidebarForeground,
+                          child: Icon(n.isSystem ? Icons.settings_suggest_outlined : Icons.person_outline, size: 17),
                         ),
                         title: Text(n.content),
-                        subtitle: Text('${n.displayName} · ${timeAgo(n.time)}'),
+                        subtitle: Text('${n.displayName}, ${timeAgo(n.time)}'),
                       ),
                   ],
                 ),

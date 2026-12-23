@@ -104,14 +104,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           children: [
             TextField(
               onChanged: (v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search name or email',
-              ),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search name or email'),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final f in UserFilter.values)
                   ChoiceChip(
@@ -125,7 +123,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             ...users.when(
               loading: () => const [
                 Padding(
@@ -154,10 +152,10 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                   ];
                 }
                 return [
-                  for (final u in shown) ...[
-                    _UserTile(user: u, isMe: u.id == me?.id),
-                    const SizedBox(height: 8),
-                  ],
+                  Panel(
+                    dividerIndent: 72,
+                    children: [for (final u in shown) _UserTile(user: u, isMe: u.id == me?.id)],
+                  ),
                 ];
               },
             ),
@@ -197,8 +195,8 @@ class _UserTileState extends ConsumerState<_UserTile> {
   Widget build(BuildContext context) {
     final u = widget.user;
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: () => showModalBottomSheet<void>(
           useSafeArea: true,
@@ -208,11 +206,12 @@ class _UserTileState extends ConsumerState<_UserTile> {
           builder: (_) => _EditUserSheet(user: u, isMe: widget.isMe),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: roleColor(u.role).withValues(alpha: 0.2),
+                radius: 22,
+                backgroundColor: roleColor(u.role).withValues(alpha: 0.18),
                 child: Text(
                   u.name.isEmpty ? '?' : u.name[0].toUpperCase(),
                   style: TextStyle(color: roleColor(u.role), fontWeight: FontWeight.w700),
@@ -251,9 +250,17 @@ class _UserTileState extends ConsumerState<_UserTile> {
               if (!u.isActive && !widget.isMe)
                 _approving
                     ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                    : FilledButton.tonal(onPressed: _approve, child: const Text('Approve'))
+                    : FilledButton(
+                        onPressed: _approve,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          backgroundColor: VG.green,
+                        ),
+                        child: const Text('Approve'),
+                      )
               else
-                const Icon(Icons.chevron_right),
+                const Icon(Icons.chevron_right, color: VG.mutedForeground),
             ],
           ),
         ),
@@ -334,7 +341,7 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Edit user', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            const Text('Edit user', style: VGText.title),
             Text(widget.user.email, style: theme.textTheme.bodySmall),
             const SizedBox(height: 16),
             TextField(
@@ -351,7 +358,7 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
               onChanged: locked ? null : (v) => setState(() => _active = v),
             ),
             const Divider(),
-            Text('Role', style: theme.textTheme.titleSmall),
+            const Text('Role', style: VGText.rowTitle),
             RadioGroup<String>(
               groupValue: _role,
               onChanged: (v) {

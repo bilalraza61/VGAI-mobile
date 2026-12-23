@@ -70,99 +70,122 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(14),
-              leading: CircleAvatar(
-                radius: 24,
-                child: Text(auth.displayName.isEmpty ? '?' : auth.displayName[0].toUpperCase()),
+          Panel(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [VG.primary.withValues(alpha: 0.5), VG.accent],
+                        ),
+                      ),
+                      child: Text(
+                        auth.displayName.isEmpty ? '?' : auth.displayName[0].toUpperCase(),
+                        style: VGText.section.copyWith(fontSize: 23),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(auth.displayName, style: VGText.section),
+                          const SizedBox(height: 2),
+                          Text(profile?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: VGText.meta),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Pill(titleCase(profile?.role ?? ''), color: theme.colorScheme.primary),
+                  ],
+                ),
               ),
-              title: Text(auth.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(profile?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: Pill(titleCase(profile?.role ?? ''), color: theme.colorScheme.primary),
-            ),
+            ],
           ),
           if (profile?.isAdmin ?? false) ...[
             const SizedBox(height: 20),
             _label(context, 'Administration'),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.manage_accounts_outlined),
-                title: const Text('Manage users'),
-                subtitle: const Text('Approve sign-ups, set roles'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/users'),
-              ),
+            Panel(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.manage_accounts_outlined),
+                  title: const Text('Manage users'),
+                  subtitle: const Text('Approve sign-ups, set roles'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/users'),
+                ),
+              ],
             ),
           ],
           const SizedBox(height: 20),
           _label(context, 'Connection'),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.dns_outlined),
-                  title: const Text('Server address'),
-                  subtitle: Text(server),
-                  trailing: const Icon(Icons.edit_outlined),
-                  onTap: _editServer,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.network_check),
-                  title: const Text('Test connection'),
-                  trailing: _testing
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : null,
-                  onTap: _testing ? null : _test,
-                ),
-              ],
-            ),
+          Panel(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.dns_outlined),
+                title: const Text('Server address'),
+                subtitle: Text(server),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: _editServer,
+              ),
+              ListTile(
+                leading: const Icon(Icons.network_check),
+                title: const Text('Test connection'),
+                trailing: _testing
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : null,
+                onTap: _testing ? null : _test,
+              ),
+            ],
           ),
           const SizedBox(height: 20),
           _label(context, 'Notifications'),
-          Card(
-            child: SwitchListTile(
-              secondary: const Icon(Icons.notifications_active_outlined),
-              title: const Text('Push alerts on this phone'),
-              subtitle: Text(
-                push.isAvailable
-                    ? 'Incidents arrive even when the app is closed'
-                    : 'Firebase is not configured in env.json',
+          Panel(
+            children: [
+              SwitchListTile(
+                secondary: const Icon(Icons.notifications_active_outlined),
+                title: const Text('Push alerts on this phone'),
+                subtitle: Text(
+                  push.isAvailable
+                      ? 'Incidents arrive even when the app is closed'
+                      : 'Firebase is not configured in env.json',
+                ),
+                value: push.isAvailable && push.isEnabled,
+                onChanged: push.isAvailable
+                    ? (v) async {
+                        await push.setEnabled(v);
+                        setState(() {});
+                      }
+                    : null,
               ),
-              value: push.isAvailable && push.isEnabled,
-              onChanged: push.isAvailable
-                  ? (v) async {
-                      await push.setEnabled(v);
-                      setState(() {});
-                    }
-                  : null,
-            ),
+            ],
           ),
           const SizedBox(height: 20),
           _label(context, 'About'),
-          Card(
-            child: Column(
-              children: [
-                const ListTile(
-                  leading: Icon(Icons.shield_outlined),
-                  title: Text('VisionGuard AI mobile'),
-                  subtitle: Text('Fire, weapon and fall detection alerts'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.topic_outlined),
-                  title: const Text('Alert topic'),
-                  subtitle: Text(Env.pushTopic),
-                ),
-              ],
-            ),
+          Panel(
+            children: [
+              const ListTile(
+                leading: Icon(Icons.shield_outlined),
+                title: Text('VisionGuard AI mobile'),
+                subtitle: Text('Fire, weapon and fall detection alerts'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.topic_outlined),
+                title: const Text('Alert topic'),
+                subtitle: Text(Env.pushTopic),
+              ),
+            ],
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
@@ -193,11 +216,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _label(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Text(
-      text.toUpperCase(),
-      style: Theme.of(context).textTheme.labelSmall
-          ?.copyWith(letterSpacing: 1.2, color: Theme.of(context).colorScheme.onSurfaceVariant),
-    ),
+    padding: const EdgeInsets.only(left: 4, bottom: 10),
+    child: Text(text, style: VGText.section.copyWith(fontSize: 16, color: VG.sidebarForeground)),
   );
 }

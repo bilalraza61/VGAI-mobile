@@ -1,17 +1,21 @@
+import 'dart:async';
+
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ui.dart';
 import '../models/models.dart';
 import 'mjpeg_view.dart';
 
-/// A 16:9 camera tile in the style of surveillance apps: the picture fills the
-/// tile, with a LIVE / OFFLINE badge on top and the camera name over a fade.
+/// A 16:9 camera frame dressed like a CCTV monitor: viewfinder corners, the
+/// camera name and a recording lamp burnt in at the top, and the time ticking
+/// in the corner while it streams.
 class CameraTile extends StatelessWidget {
   const CameraTile({super.key, required this.cam, this.onTap, this.action, this.dense = false});
   final CameraInfo cam;
   final VoidCallback? onTap;
 
-  /// Optional control in the top-right corner, e.g. start/stop.
+  /// Optional control in the bottom-right corner, e.g. start/stop.
   final Widget? action;
 
   /// Smaller type for the home screen's horizontal strip.
@@ -21,63 +25,106 @@ class CameraTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final online = cam.isOnline;
     final livePreview = online && cam.isHttpStream;
+    final pad = dense ? 10.0 : 14.0;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(VG.radius),
+      borderRadius: BorderRadius.circular(VG.radiusFrame),
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: Stack(
           fit: StackFit.expand,
           children: [
             if (livePreview) MjpegView(url: cam.source, compact: true) else _Placeholder(online: online, dense: dense),
-            // Fade so the name stays readable over any footage.
+            // Shade top and bottom so the burnt-in text reads over any footage.
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.45, 1],
-                  colors: [Colors.transparent, Color(0xCC000000)],
+                  stops: [0, 0.32, 0.62, 1],
+                  colors: [Color(0x99000000), Colors.transparent, Colors.transparent, Color(0x99000000)],
                 ),
               ),
             ),
-            Positioned(top: 10, left: 10, child: _StateBadge(online: online)),
-            if (action != null) Positioned(top: 4, right: 4, child: action!),
+            Viewfinder(
+              color: online ? const Color(0xB3FFFFFF) : const Color(0x4DFFFFFF),
+              inset: dense ? 6 : 9,
+              arm: dense ? 9 : 14,
+            ),
             Positioned(
-              left: 12,
-              right: 12,
-              bottom: dense ? 9 : 12,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+              top: pad,
+              left: pad + 2,
+              right: pad + 2,
+              child: Row(
                 children: [
-                  Text(
-                    cam.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white, fontSize: dense ? 13.5 : 16, fontWeight: FontWeight.w700),
-                  ),
-                  if (!dense) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      online ? '${cam.fps} fps · AI detection on' : 'Not streaming',
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  if (online) ...[const RecDot(size: 7), const SizedBox(width: 6)],
+                  Expanded(
+                    child: Text(
+                      cam.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VGText.osd.copyWith(fontSize: dense ? 12.5 : 15),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
+            Positioned(
+              left: pad + 2,
+              bottom: pad,
+              child: online
+                  ? _OsdClock(style: VGText.osd.copyWith(fontSize: dense ? 11 : 12.5))
+                  : Text(
+                      'Offline',
+                      style: VGText.osd.copyWith(color: Colors.white70, fontSize: dense ? 11 : 12.5),
+                    ),
+            ),
+            if (!dense && online)
+              Positioned(
+                right: pad + 2,
+                top: pad + 20,
+                child: Text('${cam.fps} fps', style: VGText.osd.copyWith(fontSize: 11.5, color: Colors.white70)),
+              ),
             Positioned.fill(
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(onTap: onTap),
               ),
             ),
+            if (action != null) Positioned(bottom: pad, right: pad + 18, child: action!),
           ],
         ),
       ),
     );
   }
+}
+
+/// The monitor's clock: date and time, updated every second.
+class _OsdClock extends StatefulWidget {
+  const _OsdClock({required this.style});
+  final TextStyle style;
+  @override
+  State<_OsdClock> createState() => _OsdClockState();
+}
+
+class _OsdClockState extends State<_OsdClock> {
+  static final _fmt = DateFormat('dd/MM/yyyy  HH:mm:ss');
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(_fmt.format(DateTime.now()), style: widget.style);
 }
 
 class _Placeholder extends StatelessWidget {
@@ -88,42 +135,18 @@ class _Placeholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [VG.muted, VG.card]),
-      ),
-      child: Center(
-        child: Padding(
-          padding: EdgeInsets.only(bottom: dense ? 18 : 26),
-          child: Icon(
-            online ? Icons.videocam_outlined : Icons.videocam_off_outlined,
-            color: VG.mutedForeground.withValues(alpha: 0.5),
-            size: dense ? 26 : 34,
-          ),
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.2),
+          radius: 1.1,
+          colors: online ? const [Color(0xFF1E3354), VG.sidebar] : const [VG.muted, VG.sidebar],
         ),
       ),
-    );
-  }
-}
-
-class _StateBadge extends StatelessWidget {
-  const _StateBadge({required this.online});
-  final bool online;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: online ? VG.red : Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        online ? 'LIVE' : 'OFFLINE',
-        style: TextStyle(
-          color: online ? Colors.white : Colors.white70,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.8,
+      child: Center(
+        child: Icon(
+          online ? Icons.videocam_outlined : Icons.videocam_off_outlined,
+          color: VG.mutedForeground.withValues(alpha: 0.45),
+          size: dense ? 24 : 32,
         ),
       ),
     );

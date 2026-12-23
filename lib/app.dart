@@ -172,15 +172,15 @@ class _Shell extends ConsumerWidget {
       body: shell,
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: VG.secondary)),
+          border: Border(top: BorderSide(color: VG.card, width: 1.5)),
         ),
         child: NavigationBar(
           selectedIndex: shell.currentIndex,
           onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
           destinations: [
             const NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
+              icon: Icon(Icons.shield_outlined),
+              selectedIcon: Icon(Icons.shield),
               label: 'Home',
             ),
             NavigationDestination(
@@ -194,8 +194,8 @@ class _Shell extends ConsumerWidget {
               label: 'Cameras',
             ),
             const NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights),
+              icon: Icon(Icons.bar_chart_rounded),
+              selectedIcon: Icon(Icons.bar_chart_rounded),
               label: 'Analytics',
             ),
             const NavigationDestination(
@@ -225,14 +225,14 @@ class _Shell extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${e.severity.toUpperCase()}: ${eventLabel(e.eventType)} on ${e.cameraId}',
+                  '${titleCase(e.severity)} alert: ${eventLabel(e.eventType).toLowerCase()} on ${e.cameraId}',
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
           ),
           action: SnackBarAction(
-            label: 'VIEW',
+            label: 'View',
             textColor: Colors.white,
             onPressed: () => ref.read(routerProvider).push('/incident/${e.id}'),
           ),

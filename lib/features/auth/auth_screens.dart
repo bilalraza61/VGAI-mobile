@@ -15,34 +15,40 @@ class _AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: context.canPop() ? AppBar() : null,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const AppLogo(),
-                  const SizedBox(height: 24),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 28),
-                  child,
-                ],
+      appBar: context.canPop() ? AppBar(backgroundColor: Colors.transparent) : null,
+      extendBodyBehindAppBar: true,
+      body: DecoratedBox(
+        // A faint blue glow behind the logo, like a lit monitor in a dark room.
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -0.75),
+            radius: 0.9,
+            colors: [Color(0xFF163256), VG.background],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AppLogo(),
+                    const SizedBox(height: 28),
+                    Text(title, textAlign: TextAlign.center, style: VGText.hero.copyWith(fontSize: 34)),
+                    const SizedBox(height: 8),
+                    Text(
+                      subtitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: VG.sidebarForeground, fontSize: 15, height: 1.45),
+                    ),
+                    const SizedBox(height: 32),
+                    child,
+                  ],
+                ),
               ),
             ),
           ),
@@ -53,20 +59,19 @@ class _AuthScaffold extends StatelessWidget {
 }
 
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 88});
+  const AppLogo({super.key, this.size = 92});
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(size * 0.24);
+    final radius = BorderRadius.circular(size * 0.26);
     return Center(
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           borderRadius: radius,
-          border: Border.all(color: VG.primary.withValues(alpha: 0.35)),
-          boxShadow: [BoxShadow(color: VG.primary.withValues(alpha: 0.25), blurRadius: size * 0.4)],
+          boxShadow: [BoxShadow(color: VG.primary.withValues(alpha: 0.30), blurRadius: size * 0.5)],
         ),
         child: ClipRRect(
           borderRadius: radius,
@@ -119,8 +124,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthScaffold(
-      title: 'VisionGuard AI',
-      subtitle: 'Sign in with your dashboard account',
+      title: 'VisionGuard',
+      subtitle: 'Sign in with your dashboard account to see alerts and cameras.',
       child: Form(
         key: _form,
         child: AutofillGroup(
@@ -162,18 +167,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
                     : const Text('Sign in'),
               ),
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('No account?'),
+                  const Text('No account?', style: TextStyle(color: VG.mutedForeground)),
                   TextButton(onPressed: () => context.push('/register'), child: const Text('Request access')),
                 ],
               ),
@@ -235,7 +236,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
     return _AuthScaffold(
       title: 'Request access',
-      subtitle: 'An administrator must approve new accounts',
+      subtitle: 'An administrator approves new accounts before they can sign in.',
       child: Form(
         key: _form,
         child: Column(
@@ -244,10 +245,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Full name',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
+              decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)),
               validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null,
             ),
             const SizedBox(height: 14),
@@ -318,7 +316,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       subtitle: _sent
           ? 'If an account exists for that email, a reset link is on its way. '
                 'Open it to set a new password, then sign in here.'
-          : 'We will email you a link to set a new password',
+          : "We'll email you a link to set a new password.",
       child: _sent
           ? FilledButton(onPressed: () => context.go('/login'), child: const Text('Back to sign in'))
           : Form(
@@ -329,10 +327,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.mail_outline),
-                    ),
+                    decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
                     validator: _validateEmail,
                   ),
                   const SizedBox(height: 24),

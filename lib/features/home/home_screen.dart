@@ -21,9 +21,10 @@ final homeFeedProvider = FutureProvider.autoDispose<IncidentPage>((ref) {
   return ref.watch(apiProvider).listIncidents(limit: homePreviewCount);
 });
 
-/// Home, laid out like a surveillance app: a status card that says whether
-/// anything needs attention, the cameras, then a short preview of the latest
-/// alerts. The full list lives on the Incidents tab.
+/// Home answers one question first: does anything need me right now? The
+/// watch panel says so in big type and changes temperature with the answer
+/// (cool blue when clear, warm red with open alerts). Cameras and the latest
+/// log entries follow; the full log lives on the Incidents tab.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -46,13 +47,11 @@ class HomeScreen extends ConsumerWidget {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(
-              child: _TopBar(connected: connected, offline: offline),
-            ),
+            const SliverToBoxAdapter(child: _TopBar()),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
               sliver: SliverToBoxAdapter(
-                child: _StatusCard(snapshot: snap, connected: connected, offline: offline),
+                child: _WatchPanel(snapshot: snap, connected: connected, offline: offline),
               ),
             ),
             // Data on screen but the connection dropped: say so without hiding it.
@@ -62,14 +61,19 @@ class HomeScreen extends ConsumerWidget {
                 sliver: SliverToBoxAdapter(child: ConnectionBanner()),
               ),
             if (cams.isNotEmpty) ...[
-              _SectionHeader(
-                title: 'Cameras',
-                trailing: '${cams.where((c) => c.isOnline).length}/${cams.length} live',
-                onMore: () => context.go('/cameras'),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 26, 8, 0),
+                sliver: SliverToBoxAdapter(
+                  child: SectionTitle(
+                    'Cameras',
+                    trailing: '${cams.where((c) => c.isOnline).length} of ${cams.length} live',
+                    onAction: () => context.go('/cameras'),
+                  ),
+                ),
               ),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 124,
+                  height: 118,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -84,10 +88,15 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            _SectionHeader(
-              title: 'Latest alerts',
-              leading: connected ? const _LiveDot() : null,
-              onMore: () => context.go('/incidents'),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 26, 8, 0),
+              sliver: SliverToBoxAdapter(
+                child: SectionTitle(
+                  'Latest alerts',
+                  leading: connected ? const _LiveDot() : null,
+                  onAction: () => context.go('/incidents?status=all'),
+                ),
+              ),
             ),
             ..._feed(context, ref, feed, offline),
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
@@ -106,12 +115,14 @@ class HomeScreen extends ConsumerWidget {
       return [
         SliverToBoxAdapter(
           child: feed.hasError
-              ? const Padding(
-                  padding: EdgeInsets.only(top: 40),
-                  child: MessageView(icon: Icons.cloud_off, title: 'Could not load incidents'),
+              ? MessageView(
+                  icon: Icons.cloud_off,
+                  title: "Couldn't load alerts",
+                  message: 'Pull down to try again.',
+                  onRetry: () => ref.invalidate(homeFeedProvider),
                 )
               : const Padding(
-                  padding: EdgeInsets.only(top: 60),
+                  padding: EdgeInsets.only(top: 48),
                   child: Center(child: CircularProgressIndicator()),
                 ),
         ),
@@ -120,13 +131,10 @@ class HomeScreen extends ConsumerWidget {
     if (page.events.isEmpty) {
       return const [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(top: 32),
-            child: MessageView(
-              icon: Icons.verified_user_outlined,
-              title: 'No activity yet',
-              message: 'Detections appear here the moment they happen.',
-            ),
+          child: MessageView(
+            icon: Icons.verified_user_outlined,
+            title: 'Nothing detected yet',
+            message: 'Weapons, fire and falls show up here the moment a camera sees them.',
           ),
         ),
       ];
@@ -136,68 +144,40 @@ class HomeScreen extends ConsumerWidget {
     return [
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        sliver: SliverList.separated(
-          itemCount: latest.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (_, i) => IncidentTile(latest[i]),
-        ),
+        sliver: SliverToBoxAdapter(child: IncidentLog(latest)),
       ),
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: OutlinedButton.icon(
-            onPressed: () => context.go('/incidents'),
-            icon: const Icon(Icons.list_alt_rounded, size: 20),
-            label: Text(page.total > latest.length ? 'See all ${page.total} incidents' : 'Open incidents'),
+      if (page.total > latest.length)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: TextButton(
+              onPressed: () => context.go('/incidents?status=all'),
+              child: Text('Show all ${page.total} incidents'),
+            ),
           ),
         ),
-      ),
     ];
   }
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.connected, required this.offline});
-  final bool connected;
-  final bool offline;
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = connected
-        ? ('Live', VG.green)
-        : offline
-        ? ('Offline', VG.amber)
-        : ('Connecting', VG.mutedForeground);
-
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+        padding: const EdgeInsets.fromLTRB(20, 10, 12, 12),
         child: Row(
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset('assets/branding/logo.png', width: 30, height: 30),
+              child: Image.asset('assets/branding/logo.png', width: 28, height: 28),
             ),
             const SizedBox(width: 10),
-            const Text('VisionGuard', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+            Text('VisionGuard', style: VGText.section.copyWith(fontSize: 21, fontWeight: FontWeight.w700)),
             const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.circle, size: 7, color: color),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
             const NotificationBell(),
           ],
         ),
@@ -207,9 +187,9 @@ class _TopBar extends StatelessWidget {
 }
 
 /// The one thing to know right now: open alerts, all clear, or no connection.
-/// The footer line opens system health.
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.snapshot, required this.connected, required this.offline});
+/// Its glow carries the state's colour; the footer opens system health.
+class _WatchPanel extends StatelessWidget {
+  const _WatchPanel({required this.snapshot, required this.connected, required this.offline});
   final LiveSnapshot? snapshot;
   final bool connected;
   final bool offline;
@@ -221,97 +201,104 @@ class _StatusCard extends StatelessWidget {
     final cams = snap?.cameras ?? const <CameraInfo>[];
     final running = cams.where((c) => c.isOnline).length;
 
-    final (Color color, IconData icon, String title, String subtitle) = snap == null
+    final (Color color, String lamp, String headline, String detail) = snap == null
         ? offline
-              ? (VG.amber, Icons.cloud_off_rounded, 'Offline', "Can't reach the VisionGuard server")
-              : (VG.mutedForeground, Icons.sync, 'Connecting…', 'Getting the latest status')
+              ? (VG.amber, 'Offline', 'No connection', "Can't reach the VisionGuard server.")
+              : (VG.mutedForeground, 'Connecting', 'Checking in', 'Getting the latest status.')
         : active == 0
         ? (
-            VG.green,
-            Icons.verified_user_rounded,
+            VG.primary,
+            connected ? 'Live' : 'Reconnecting',
             'All clear',
-            cams.isEmpty ? 'No cameras added yet' : 'Watching $running of ${cams.length} cameras',
+            cams.isEmpty ? 'No cameras added yet.' : 'Watching $running of ${cams.length} cameras.',
           )
         : (
             VG.red,
-            Icons.gpp_maybe_rounded,
-            active == 1 ? '1 active alert' : '$active active alerts',
-            'Tap to review and respond',
+            connected ? 'Live' : 'Reconnecting',
+            active == 1 ? '1 alert open' : '$active alerts open',
+            'Someone needs to look at ${active == 1 ? 'it' : 'them'} now.',
           );
+    final alarm = snap != null && active > 0;
 
-    final onTap = snap != null && active > 0 ? () => context.go('/incidents?status=active') : null;
-
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: 0.20), color.withValues(alpha: 0.04)],
+        color: VG.card,
+        borderRadius: BorderRadius.circular(VG.radiusHero),
+        gradient: RadialGradient(
+          center: const Alignment(0.9, -1.1),
+          radius: 1.5,
+          colors: [
+            color.withValues(alpha: alarm ? 0.34 : 0.22),
+            VG.card,
+          ],
         ),
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+            child: Row(
+              children: [
+                RecDot(color: snap == null ? color : (connected ? VG.green : VG.amber), size: 8),
+                const SizedBox(width: 8),
+                Text(
+                  lamp,
+                  style: VGText.meta.copyWith(color: VG.sidebarForeground, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
+            child: Text(headline, style: VGText.hero.copyWith(color: alarm ? const Color(0xFFFFE3E0) : VG.foreground)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+            child: Text(detail, style: const TextStyle(fontSize: 15, color: VG.sidebarForeground, height: 1.35)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+            child: alarm
+                ? FilledButton.icon(
+                    onPressed: () => context.go('/incidents?status=active'),
+                    style: FilledButton.styleFrom(backgroundColor: VG.red, foregroundColor: Colors.white),
+                    icon: const Icon(Icons.gpp_maybe_rounded, size: 20),
+                    label: Text(active == 1 ? 'Review the alert' : 'Review $active alerts'),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          if (snap?.status != null)
             InkWell(
-              onTap: onTap,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              onTap: () => _showSystem(context, snap),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(VG.radiusHero)),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
+                padding: const EdgeInsets.fromLTRB(22, 14, 14, 16),
                 child: Row(
                   children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
-                      child: Icon(icon, color: color, size: 28),
+                    const Icon(Icons.memory_rounded, size: 17, color: VG.mutedForeground),
+                    const SizedBox(width: 8),
+                    Text(
+                      'System ${snap!.status!.status}',
+                      style: const TextStyle(fontSize: 13.5, color: VG.sidebarForeground),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(subtitle, style: const TextStyle(color: VG.sidebarForeground, fontSize: 13.5)),
-                        ],
-                      ),
+                    const SizedBox(width: 12),
+                    Text('CPU ${snap.status!.cpuUsage.round()}%', style: VGText.meta),
+                    const Spacer(),
+                    const Text(
+                      'Details',
+                      style: TextStyle(fontSize: 13.5, color: VG.primary, fontWeight: FontWeight.w600),
                     ),
-                    if (onTap != null) Icon(Icons.arrow_forward_ios_rounded, size: 16, color: color),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: VG.primary),
                   ],
                 ),
               ),
-            ),
-            if (snap?.status != null) ...[
-              Divider(height: 1, color: color.withValues(alpha: 0.2)),
-              InkWell(
-                onTap: () => _showSystem(context, snap),
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 11, 14, 11),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.dns_outlined, size: 16, color: VG.mutedForeground),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'System ${snap!.status!.status} · CPU ${snap.status!.cpuUsage.round()}%',
-                          style: const TextStyle(color: VG.sidebarForeground, fontSize: 13),
-                        ),
-                      ),
-                      const Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: VG.mutedForeground),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+            )
+          else
+            const SizedBox(height: 20),
+        ],
       ),
     );
   }
@@ -319,6 +306,7 @@ class _StatusCard extends StatelessWidget {
   void _showSystem(BuildContext context, LiveSnapshot snap) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       builder: (sheetContext) => Padding(
@@ -327,43 +315,9 @@ class _StatusCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('System health', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 14),
+            const Text('System health', style: VGText.title),
+            const SizedBox(height: 16),
             _SystemDetails(status: snap.status!, snapshot: snap),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.leading, this.trailing, this.onMore});
-  final String title;
-  final Widget? leading;
-  final String? trailing;
-  final VoidCallback? onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 8, 8),
-      sliver: SliverToBoxAdapter(
-        child: Row(
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 8)],
-            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-            if (trailing != null) ...[
-              const SizedBox(width: 8),
-              Text(trailing!, style: const TextStyle(color: VG.mutedForeground, fontSize: 13)),
-            ],
-            const Spacer(),
-            if (onMore != null)
-              TextButton(
-                onPressed: onMore,
-                style: TextButton.styleFrom(foregroundColor: VG.sidebarForeground),
-                child: const Text('See all'),
-              ),
           ],
         ),
       ),
@@ -436,7 +390,7 @@ class _SystemDetails extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          '${stats.totalEvents} incidents in total · ${stats.bySeverity['critical'] ?? 0} critical open',
+          '${stats.totalEvents} incidents recorded, ${stats.bySeverity['critical'] ?? 0} critical still open.',
           style: muted,
         ),
         if (status.components.isNotEmpty) ...[

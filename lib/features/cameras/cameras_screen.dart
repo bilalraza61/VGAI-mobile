@@ -42,18 +42,19 @@ class CamerasScreen extends ConsumerWidget {
         actions: [
           if (cams != null && cams.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.only(right: 20),
               child: Center(
-                child: Text(
+                child: Pill(
                   '${cams.where((c) => c.isOnline).length} of ${cams.length} live',
-                  style: const TextStyle(color: VG.mutedForeground, fontSize: 13),
+                  color: VG.green,
+                  icon: Icons.circle,
                 ),
               ),
             ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           if (cams != null) const ConnectionBanner(),
           if (cams == null && live.value?.error == null)
@@ -69,7 +70,7 @@ class CamerasScreen extends ConsumerWidget {
               child: MessageView(
                 icon: Icons.videocam_off_outlined,
                 title: 'No cameras registered',
-                message: 'Add cameras from the web dashboard.',
+                message: 'Cameras are added from the web dashboard.',
               ),
             )
           else
@@ -94,7 +95,7 @@ class _CameraCard extends ConsumerWidget {
           ? IconButton(
               tooltip: cam.isOnline ? 'Stop camera' : 'Start camera',
               onPressed: () => toggleCamera(context, ref, cam),
-              style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.55)),
+              style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.5)),
               icon: Icon(cam.isOnline ? Icons.stop_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 20),
             )
           : null,

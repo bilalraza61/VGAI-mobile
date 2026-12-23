@@ -10,6 +10,10 @@ import '../../widgets/incident_tile.dart';
 
 class IncidentsScreen extends ConsumerStatefulWidget {
   const IncidentsScreen({super.key, this.initialStatus});
+
+  /// Status to open with, from the link (`/incidents?status=...`). Without one
+  /// the screen opens on active incidents, the ones that need someone now;
+  /// `all` shows every status.
   final String? initialStatus;
 
   @override
@@ -39,7 +43,7 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
   @override
   void initState() {
     super.initState();
-    _status = widget.initialStatus;
+    _status = statusFromLink(widget.initialStatus);
     _reload();
   }
 
@@ -47,7 +51,7 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
   void didUpdateWidget(IncidentsScreen old) {
     super.didUpdateWidget(old);
     if (widget.initialStatus != old.initialStatus) {
-      _status = widget.initialStatus;
+      _status = statusFromLink(widget.initialStatus);
       _reload();
     }
   }
@@ -114,99 +118,110 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Incidents')),
+      appBar: AppBar(
+        title: const Text('Incidents'),
+        actions: [
+          IconButton(
+            tooltip: 'Filter by severity, type and period',
+            onPressed: _openFilters,
+            icon: Badge(
+              isLabelVisible: _filterCount > 0,
+              backgroundColor: VG.primary,
+              textColor: VG.background,
+              label: Text('$_filterCount'),
+              child: Icon(_filterCount > 0 ? Icons.filter_alt_rounded : Icons.filter_alt_outlined),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: Column(
         children: [
-          _filters(),
+          _appliedFilters(),
           if (_loading && _items.isNotEmpty) const LinearProgressIndicator(minHeight: 2),
           if (_items.isNotEmpty && isOffline(ref))
             const Padding(padding: EdgeInsets.fromLTRB(16, 12, 16, 0), child: ConnectionBanner()),
           Expanded(child: _list()),
-          if (_total > 0)
-            _Pager(page: _page, pageSize: pageSize, total: _total, busy: _loading, onPage: _goTo),
+          if (_total > 0) _Pager(page: _page, pageSize: pageSize, total: _total, busy: _loading, onPage: _goTo),
         ],
       ),
     );
   }
 
-  Widget _filters() {
-    Widget chip(String label, String? value) => Padding(
-      padding: const EdgeInsets.only(right: 6),
+  /// How many of severity, type and period are set.
+  /// Filters set in the panel: severity, type, period, and "all statuses".
+  int get _filterCount => [_severity, _type, _period].where((v) => v != null).length + (_status == null ? 1 : 0);
+
+  Future<void> _openFilters() async {
+    final result = await showModalBottomSheet<IncidentFilters>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) =>
+          _IncidentFilterSheet(initial: (status: _status, severity: _severity, type: _type, period: _period)),
+    );
+    if (result == null) return;
+    setState(() {
+      _status = result.status;
+      _severity = result.severity;
+      _type = result.type;
+      _period = result.period;
+    });
+    _reload();
+  }
+
+  /// Status chips (active by default), then any filters set in the panel as
+  /// tags with a cross to remove them.
+  Widget _appliedFilters() {
+    Widget status(String key) => Padding(
+      padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
-        label: Text(label),
-        selected: _status == value,
+        label: Text(_statuses[key]!),
+        selected: _status == key,
         onSelected: (_) {
-          setState(() => _status = value);
+          setState(() => _status = key);
           _reload();
         },
       ),
     );
-
-    // A bordered header so the list clearly scrolls underneath it.
-    return Container(
-      padding: const EdgeInsets.only(top: 8, bottom: 10),
-      decoration: const BoxDecoration(
-        color: VG.background,
-        border: Border(bottom: BorderSide(color: VG.secondary)),
-      ),
-      child: Column(
-        children: [
+    final tags = <(String, VoidCallback)>[
+      if (_status == null) ('All statuses', () => _status = 'active'),
+      if (_severity != null) (_severities[_severity]!, () => _severity = null),
+      if (_type != null) (_types[_type]!, () => _type = null),
+      if (_period != null) (_periods[_period]!, () => _period = null),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Row(children: [for (final k in _statuses.keys) status(k)]),
+        ),
+        if (tags.isNotEmpty)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Row(
               children: [
-                chip('All', null),
-                chip('Active', 'active'),
-                chip('Acknowledged', 'acknowledged'),
-                chip('Resolved', 'resolved'),
+                for (final (label, remove) in tags)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InputChip(
+                      label: Text(label),
+                      onPressed: _openFilters,
+                      deleteIcon: const Icon(Icons.close_rounded, size: 16),
+                      onDeleted: () {
+                        setState(remove);
+                        _reload();
+                      },
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                _menu('Severity', _severity, const {
-                  'critical': 'Critical',
-                  'high': 'High',
-                  'medium': 'Medium',
-                  'low': 'Low',
-                }, (v) => _severity = v),
-                _menu('Type', _type, const {
-                  'weapon': 'Weapon',
-                  'fire': 'Fire',
-                  'fall': 'Fall',
-                }, (v) => _type = v),
-                _menu('Period', _period, const {
-                  '24h': 'Last 24 h',
-                  '7days': 'Last 7 days',
-                  '30days': 'Last 30 days',
-                }, (v) => _period = v),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _menu(String label, String? value, Map<String, String> options, void Function(String?) set) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: PopupMenuButton<String>(
-        onSelected: (v) {
-          setState(() => set(v.isEmpty ? null : v));
-          _reload();
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(value: '', child: Text('Any ${label.toLowerCase()}')),
-          for (final e in options.entries) PopupMenuItem(value: e.key, child: Text(e.value)),
-        ],
-        child: _FilterButton(label: value == null ? label : options[value]!, active: value != null),
-      ),
+      ],
     );
   }
 
@@ -220,7 +235,7 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
     if (_items.isEmpty && _error != null) {
       return MessageView(
         icon: Icons.cloud_off,
-        title: 'Could not load incidents',
+        title: "Couldn't load incidents",
         message: _error,
         onRetry: () => _goTo(_page),
       );
@@ -229,9 +244,29 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
       return RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
-          children: const [
-            SizedBox(height: 80),
-            MessageView(icon: Icons.inbox_outlined, title: 'No incidents match these filters'),
+          children: [
+            const SizedBox(height: 80),
+            if (_status == 'active' && _severity == null && _type == null && _period == null)
+              const MessageView(
+                icon: Icons.verified_user_outlined,
+                title: 'No active incidents',
+                message: 'Everything has been acknowledged or resolved.',
+              )
+            else
+              const MessageView(
+                icon: Icons.filter_alt_off_outlined,
+                title: 'No incidents match',
+                message: 'Try a different status, type or time period.',
+              ),
+            Center(
+              child: TextButton(
+                onPressed: () {
+                  setState(() => _status = _severity = _type = _period = null);
+                  _reload();
+                },
+                child: const Text('Show all incidents'),
+              ),
+            ),
           ],
         ),
       );
@@ -241,14 +276,30 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
       child: ListView.separated(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
         itemCount: _items.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, i) => IncidentTile(_items[i]),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, i) => IncidentCard(_items[i]),
       ),
     );
   }
 }
+
+/// Status shown when Incidents opens from a link: [link] if it names one,
+/// none (every status) for `all`, otherwise active.
+String? statusFromLink(String? link) => switch (link) {
+  'all' => null,
+  null || '' => 'active',
+  _ => link,
+};
+
+/// The four filters together.
+typedef IncidentFilters = ({String? status, String? severity, String? type, String? period});
+
+const _statuses = {'active': 'Active', 'acknowledged': 'Acknowledged', 'resolved': 'Resolved'};
+const _severities = {'critical': 'Critical', 'high': 'High', 'medium': 'Medium', 'low': 'Low'};
+const _types = {'weapon': 'Weapon', 'fire': 'Fire', 'fall': 'Fall'};
+const _periods = {'24h': 'Last 24 hours', '7days': 'Last 7 days', '30days': 'Last 30 days'};
 
 /// Number of pages for [total] items, at least 1.
 int pageCount(int total, int pageSize) => total <= 0 ? 1 : (total + pageSize - 1) ~/ pageSize;
@@ -287,8 +338,8 @@ class _Pager extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
       decoration: const BoxDecoration(
-        color: VG.background,
-        border: Border(top: BorderSide(color: VG.secondary)),
+        color: VG.sidebar,
+        border: Border(top: BorderSide(color: VG.card, width: 1.5)),
       ),
       child: Row(
         children: [
@@ -298,8 +349,8 @@ class _Pager extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  pageRangeLabel(page, pageSize, total),
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  'Showing ${pageRangeLabel(page, pageSize, total)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                 ),
                 Text('Page ${page + 1} of $pages', style: muted),
               ],
@@ -307,11 +358,7 @@ class _Pager extends StatelessWidget {
           ),
           _PageButton(icon: Icons.first_page, tooltip: 'First page', onTap: canBack ? () => onPage(0) : null),
           const SizedBox(width: 6),
-          _PageButton(
-            icon: Icons.chevron_left,
-            label: 'Prev',
-            onTap: canBack ? () => onPage(page - 1) : null,
-          ),
+          _PageButton(icon: Icons.chevron_left, label: 'Prev', onTap: canBack ? () => onPage(page - 1) : null),
           const SizedBox(width: 6),
           _PageButton(
             icon: Icons.chevron_right,
@@ -340,17 +387,14 @@ class _PageButton extends StatelessWidget {
     final iconW = Icon(icon, size: 18, color: color);
     final button = Material(
       color: enabled ? VG.card : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: VG.secondary),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: SizedBox(
-          height: 36,
+          height: 40,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: label == null ? 8 : 10),
+            padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -371,31 +415,120 @@ class _PageButton extends StatelessWidget {
   }
 }
 
-/// A dropdown-style filter, cyan when a value is chosen.
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({required this.label, required this.active});
-  final String label;
-  final bool active;
+/// Severity, type and period in one panel, opened from the filter button.
+class _IncidentFilterSheet extends StatefulWidget {
+  const _IncidentFilterSheet({required this.initial});
+  final IncidentFilters initial;
+  @override
+  State<_IncidentFilterSheet> createState() => _IncidentFilterSheetState();
+}
+
+class _IncidentFilterSheetState extends State<_IncidentFilterSheet> {
+  late String? _status = widget.initial.status;
+  late String? _severity = widget.initial.severity;
+  late String? _type = widget.initial.type;
+  late String? _period = widget.initial.period;
+
+  Widget _group(
+    String title,
+    String anyLabel,
+    Map<String, String> options,
+    String? value,
+    void Function(String?) set, {
+    Widget? Function(String key, bool selected)? icon,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: VGText.rowTitle),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(label: Text(anyLabel), selected: value == null, onSelected: (_) => setState(() => set(null))),
+            for (final e in options.entries)
+              ChoiceChip(
+                avatar: icon?.call(e.key, value == e.key),
+                label: Text(e.value),
+                selected: value == e.key,
+                onSelected: (_) => setState(() => set(e.key)),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? VG.primary : VG.sidebarForeground;
-    return Container(
-      height: 34,
-      padding: const EdgeInsets.only(left: 12, right: 6),
-      decoration: BoxDecoration(
-        color: active ? VG.primary.withValues(alpha: 0.12) : VG.card,
-        borderRadius: BorderRadius.circular(VG.radius),
-        border: Border.all(color: active ? VG.primary.withValues(alpha: 0.4) : VG.secondary),
-      ),
-      child: Row(
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetBottomInset(context)),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            label,
-            style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500),
+          const Text('Filter incidents', style: VGText.title),
+          const SizedBox(height: 20),
+          Material(
+            color: VG.muted,
+            borderRadius: BorderRadius.circular(VG.radius),
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              title: const Text('Show all statuses'),
+              subtitle: const Text('Active, acknowledged and resolved together'),
+              value: _status == null,
+              onChanged: (v) => setState(() => _status = v ? null : 'active'),
+            ),
           ),
-          Icon(Icons.keyboard_arrow_down, size: 18, color: color),
+          const SizedBox(height: 20),
+          _group(
+            'Severity',
+            'Any severity',
+            _severities,
+            _severity,
+            (v) => _severity = v,
+            icon: (k, selected) => Icon(Icons.circle, size: 10, color: severityColor(k)),
+          ),
+          const SizedBox(height: 20),
+          _group(
+            'Alert type',
+            'Any type',
+            _types,
+            _type,
+            (v) => _type = v,
+            icon: (k, selected) => EventIcon(k, size: 16, color: selected ? Colors.white : VG.mutedForeground),
+          ),
+          const SizedBox(height: 20),
+          _group('Period', 'Any time', _periods, _period, (v) => _period = v),
+          const SizedBox(height: 28),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop<IncidentFilters>(context, (
+                    status: 'active',
+                    severity: null,
+                    type: null,
+                    period: null,
+                  )),
+                  child: const Text('Clear'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop<IncidentFilters>(context, (
+                    status: _status,
+                    severity: _severity,
+                    type: _type,
+                    period: _period,
+                  )),
+                  child: const Text('Show incidents'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
