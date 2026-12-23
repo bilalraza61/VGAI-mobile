@@ -6,6 +6,7 @@ import '../../core/api_client.dart';
 import '../../core/providers.dart';
 import '../../core/ui.dart';
 import '../../models/models.dart';
+import '../cameras/live_view.dart';
 import '../notifications/notifications_screen.dart';
 import '../../widgets/camera_tile.dart';
 import '../../widgets/connection_banner.dart';
@@ -36,6 +37,7 @@ class HomeScreen extends ConsumerWidget {
     final offline = isOffline(ref);
     final connected = live.value?.connected ?? false;
     final cams = snap?.cameras ?? const <CameraInfo>[];
+    final viewOff = ref.watch(liveViewOffProvider);
 
     return Scaffold(
       body: RefreshIndicator(
@@ -82,6 +84,7 @@ class HomeScreen extends ConsumerWidget {
                     itemBuilder: (_, i) => CameraTile(
                       cam: cams[i],
                       dense: true,
+                      watching: !viewOff.contains(cams[i].id),
                       onTap: () => context.push('/camera/${Uri.encodeComponent(cams[i].id)}'),
                     ),
                   ),

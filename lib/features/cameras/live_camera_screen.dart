@@ -5,7 +5,9 @@ import '../../core/providers.dart';
 import '../../core/ui.dart';
 import '../../models/models.dart';
 import '../../widgets/incident_tile.dart';
+import '../../widgets/camera_tile.dart' show LiveBadge;
 import '../../widgets/mjpeg_view.dart';
+import 'live_view.dart';
 
 class LiveCameraScreen extends ConsumerWidget {
   const LiveCameraScreen({super.key, required this.cameraId});
@@ -25,6 +27,10 @@ class LiveCameraScreen extends ConsumerWidget {
       );
     }
 
+    final watching = !ref.watch(liveViewOffProvider).contains(cam.id);
+    final canStream = cam.isOnline && cam.isHttpStream;
+    void toggleView() => ref.read(liveViewOffProvider.notifier).toggle(cam.id);
+
     final boxes = snap!.boxes.where((b) => b.cameraId == cam.id && b.ageSeconds < 5).toList();
     final recent = snap.recentEvents.events.where((e) => e.cameraId == cam.id).toList();
 
@@ -34,7 +40,9 @@ class LiveCameraScreen extends ConsumerWidget {
         children: [
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: cam.isHttpStream
+            child: cam.isHttpStream && !watching
+                ? _ViewOff(online: cam.isOnline, onWatch: cam.isOnline ? toggleView : null)
+                : cam.isHttpStream
                 ? Stack(
                     fit: StackFit.expand,
                     children: [
@@ -43,18 +51,7 @@ class LiveCameraScreen extends ConsumerWidget {
                         overlay: _BoxOverlay(boxes: boxes),
                       ),
                       const Viewfinder(inset: 12, arm: 18),
-                      if (cam.isOnline)
-                        const Positioned(
-                          top: 18,
-                          left: 22,
-                          child: Row(
-                            children: [
-                              RecDot(size: 8),
-                              SizedBox(width: 6),
-                              Text('Live', style: VGText.osd),
-                            ],
-                          ),
-                        ),
+                      if (cam.isOnline) const Positioned(top: 18, left: 22, child: LiveBadge()),
                     ],
                   )
                 : const ColoredBox(
@@ -108,6 +105,26 @@ class LiveCameraScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (canStream) ...[
+                  const SizedBox(height: 14),
+                  watching
+                      ? OutlinedButton.icon(
+                          onPressed: toggleView,
+                          icon: const Icon(Icons.visibility_off_rounded),
+                          label: const Text('Turn live view off'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: toggleView,
+                          icon: const Icon(Icons.visibility_rounded),
+                          label: const Text('Turn live view on'),
+                        ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Only on this phone. The camera keeps running and detecting for everyone.',
+                    textAlign: TextAlign.center,
+                    style: VGText.small,
+                  ),
+                ],
                 const SizedBox(height: 26),
                 const SectionTitle('Recent incidents here'),
                 if (recent.isEmpty)
@@ -214,4 +231,37 @@ class _Box extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shown in place of the stream while the live view is off on this phone.
+class _ViewOff extends StatelessWidget {
+  const _ViewOff({required this.online, this.onWatch});
+  final bool online;
+  final VoidCallback? onWatch;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: VG.sidebar,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.visibility_off_outlined, size: 34, color: VG.mutedForeground),
+          const SizedBox(height: 10),
+          const Text(
+            'Live view is off',
+            style: TextStyle(color: VG.foreground, fontWeight: FontWeight.w600),
+          ),
+          if (onWatch != null) ...[
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(
+              onPressed: onWatch,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Watch live'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }

@@ -7,6 +7,7 @@ import '../../core/ui.dart';
 import '../../models/models.dart';
 import '../../widgets/camera_tile.dart';
 import '../../widgets/connection_banner.dart';
+import 'live_view.dart';
 
 class CamerasScreen extends ConsumerWidget {
   const CamerasScreen({super.key});
@@ -67,6 +68,25 @@ class _CameraCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return CameraTile(cam: cam, onTap: () => context.push('/camera/${Uri.encodeComponent(cam.id)}'));
+    final watching = !ref.watch(liveViewOffProvider).contains(cam.id);
+    final canStream = cam.isOnline && cam.isHttpStream;
+    return CameraTile(
+      cam: cam,
+      watching: watching,
+      onTap: () => context.push('/camera/${Uri.encodeComponent(cam.id)}'),
+      // Turns the picture on or off on this phone only; the camera keeps running.
+      action: canStream
+          ? IconButton(
+              tooltip: watching ? 'Turn live view off' : 'Turn live view on',
+              onPressed: () => ref.read(liveViewOffProvider.notifier).toggle(cam.id),
+              style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.5)),
+              icon: Icon(
+                watching ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            )
+          : null,
+    );
   }
 }
