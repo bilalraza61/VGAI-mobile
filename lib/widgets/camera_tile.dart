@@ -40,7 +40,12 @@ class CameraTile extends StatelessWidget {
             if (livePreview)
               MjpegView(url: cam.source, compact: true)
             else
-              _Placeholder(online: online, dense: dense, viewOff: online && !watching),
+              _Placeholder(
+                online: online,
+                dense: dense,
+                viewOff: online && cam.isHttpStream && !watching,
+                notInApp: online && !cam.isHttpStream,
+              ),
             // Shade top and bottom so the burnt-in text reads over any footage.
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -63,7 +68,7 @@ class CameraTile extends StatelessWidget {
               right: pad + 2,
               child: Row(
                 children: [
-                  if (livePreview) ...[LiveBadge(dense: dense), SizedBox(width: dense ? 6 : 8)],
+                  if (online) ...[LiveBadge(dense: dense), SizedBox(width: dense ? 6 : 8)],
                   Expanded(
                     child: Text(
                       cam.name,
@@ -133,7 +138,7 @@ class _OsdClockState extends State<_OsdClock> {
   Widget build(BuildContext context) => Text(_fmt.format(DateTime.now()), style: widget.style);
 }
 
-/// Red "LIVE" sign, shown while the picture is streaming on this phone.
+/// Red "LIVE" sign: the camera is live and detecting.
 class LiveBadge extends StatelessWidget {
   const LiveBadge({super.key, this.dense = false});
   final bool dense;
@@ -157,12 +162,15 @@ class LiveBadge extends StatelessWidget {
 }
 
 class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.online, required this.dense, this.viewOff = false});
+  const _Placeholder({required this.online, required this.dense, this.viewOff = false, this.notInApp = false});
   final bool online;
   final bool dense;
 
   /// The camera is running but its picture is turned off on this phone.
   final bool viewOff;
+
+  /// Live, but streams over RTSP or from a file, which the app cannot play.
+  final bool notInApp;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +195,10 @@ class _Placeholder extends StatelessWidget {
               color: VG.mutedForeground.withValues(alpha: viewOff ? 0.8 : 0.45),
               size: dense ? 24 : 32,
             ),
-            if (viewOff && !dense) ...[const SizedBox(height: 6), const Text('Live view off', style: VGText.small)],
+            if ((viewOff || notInApp) && !dense) ...[
+              const SizedBox(height: 6),
+              Text(viewOff ? 'Live view off' : 'Picture in web dashboard only', style: VGText.small),
+            ],
           ],
         ),
       ),

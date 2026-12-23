@@ -36,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
     final feed = ref.watch(homeFeedProvider);
     final offline = isOffline(ref);
     final connected = live.value?.connected ?? false;
-    final cams = snap?.cameras ?? const <CameraInfo>[];
+    final cams = liveFirst(snap?.cameras ?? const <CameraInfo>[]);
     final viewOff = ref.watch(liveViewOffProvider);
 
     return Scaffold(
