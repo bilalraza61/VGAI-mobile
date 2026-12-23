@@ -11,12 +11,15 @@ import 'mjpeg_view.dart';
 /// camera name and a recording lamp burnt in at the top, and the time ticking
 /// in the corner while it streams.
 class CameraTile extends StatelessWidget {
-  const CameraTile({super.key, required this.cam, this.onTap, this.action, this.dense = false});
+  const CameraTile({super.key, required this.cam, this.onTap, this.action, this.dense = false, this.watching = true});
   final CameraInfo cam;
   final VoidCallback? onTap;
 
-  /// Optional control in the bottom-right corner, e.g. start/stop.
+  /// Optional control in the bottom-right corner, e.g. live view on/off.
   final Widget? action;
+
+  /// False when the live picture is turned off on this phone.
+  final bool watching;
 
   /// Smaller type for the home screen's horizontal strip.
   final bool dense;
@@ -24,7 +27,7 @@ class CameraTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final online = cam.isOnline;
-    final livePreview = online && cam.isHttpStream;
+    final livePreview = online && cam.isHttpStream && watching;
     final pad = dense ? 10.0 : 14.0;
 
     return ClipRRect(
@@ -34,7 +37,10 @@ class CameraTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (livePreview) MjpegView(url: cam.source, compact: true) else _Placeholder(online: online, dense: dense),
+            if (livePreview)
+              MjpegView(url: cam.source, compact: true)
+            else
+              _Placeholder(online: online, dense: dense, viewOff: online && !watching),
             // Shade top and bottom so the burnt-in text reads over any footage.
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -57,7 +63,7 @@ class CameraTile extends StatelessWidget {
               right: pad + 2,
               child: Row(
                 children: [
-                  if (online) ...[const RecDot(size: 7), const SizedBox(width: 6)],
+                  if (livePreview) ...[LiveBadge(dense: dense), SizedBox(width: dense ? 6 : 8)],
                   Expanded(
                     child: Text(
                       cam.name,
@@ -127,10 +133,36 @@ class _OsdClockState extends State<_OsdClock> {
   Widget build(BuildContext context) => Text(_fmt.format(DateTime.now()), style: widget.style);
 }
 
+/// Red "LIVE" sign, shown while the picture is streaming on this phone.
+class LiveBadge extends StatelessWidget {
+  const LiveBadge({super.key, this.dense = false});
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(horizontal: dense ? 5 : 7, vertical: dense ? 1.5 : 2.5),
+    decoration: BoxDecoration(color: const Color(0xFFE5383B), borderRadius: BorderRadius.circular(4)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RecDot(size: dense ? 5 : 6, color: Colors.white),
+        SizedBox(width: dense ? 4 : 5),
+        Text(
+          'LIVE',
+          style: VGText.osd.copyWith(fontSize: dense ? 10 : 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+        ),
+      ],
+    ),
+  );
+}
+
 class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.online, required this.dense});
+  const _Placeholder({required this.online, required this.dense, this.viewOff = false});
   final bool online;
   final bool dense;
+
+  /// The camera is running but its picture is turned off on this phone.
+  final bool viewOff;
 
   @override
   Widget build(BuildContext context) {
@@ -143,10 +175,20 @@ class _Placeholder extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Icon(
-          online ? Icons.videocam_outlined : Icons.videocam_off_outlined,
-          color: VG.mutedForeground.withValues(alpha: 0.45),
-          size: dense ? 24 : 32,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              viewOff
+                  ? Icons.visibility_off_outlined
+                  : online
+                  ? Icons.videocam_outlined
+                  : Icons.videocam_off_outlined,
+              color: VG.mutedForeground.withValues(alpha: viewOff ? 0.8 : 0.45),
+              size: dense ? 24 : 32,
+            ),
+            if (viewOff && !dense) ...[const SizedBox(height: 6), const Text('Live view off', style: VGText.small)],
+          ],
         ),
       ),
     );
