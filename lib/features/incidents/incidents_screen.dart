@@ -180,23 +180,34 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
     // A dot on Acknowledged while any acknowledged alert is still waiting to
     // be resolved, so nobody forgets to come back to them.
     final acknowledgedWaiting = (ref.watch(acknowledgedCountProvider).value ?? 0) > 0;
-    Widget status(String key) => ChoiceChip(
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(_statuses[key]!),
-          if (key == 'acknowledged' && acknowledgedWaiting) ...[
-            const SizedBox(width: 7),
-            const RecDot(color: VG.amber, size: 8),
+    Widget status(String key) {
+      final dot = key == 'acknowledged' && acknowledgedWaiting;
+      return ChoiceChip(
+        // The dot sits on the top-right corner of the word, inside the chip.
+        // The dot floats above the word, just before the final "d", clear of the letters.
+        label: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Text(_statuses[key]!),
+            if (dot)
+              Positioned(
+                top: -4,
+                right: 5.5,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(color: VG.amber, shape: BoxShape.circle),
+                ),
+              ),
           ],
-        ],
-      ),
-      selected: _status == key,
-      onSelected: (_) {
-        setState(() => _status = key);
-        _reload();
-      },
-    );
+        ),
+        selected: _status == key,
+        onSelected: (_) {
+          setState(() => _status = key);
+          _reload();
+        },
+      );
+    }
 
     final tags = <(String, VoidCallback)>[
       if (_status == null) ('All statuses', () => _status = 'active'),

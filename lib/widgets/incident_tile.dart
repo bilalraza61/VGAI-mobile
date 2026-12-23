@@ -5,106 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import '../core/ui.dart';
 import '../models/models.dart';
 
-/// One entry in the incident log: what was detected, on which camera, its
-/// state, and when. Meant to sit in a [Panel] with other entries; open ones
-/// carry a warm severity rail on the left so they stand out from the calm list.
-class IncidentTile extends StatelessWidget {
-  const IncidentTile(this.incident, {super.key});
-  final Incident incident;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = severityColor(incident.severity);
-    final open = !incident.isResolved;
-
-    return InkWell(
-      onTap: () => context.push('/incident/${incident.id}'),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 3, color: open ? color : Colors.transparent),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(13, 13, 14, 13),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: open ? 0.16 : 0.08),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: EventIcon(
-                          incident.eventType,
-                          color: open ? color : color.withValues(alpha: 0.7),
-                          size: 21,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${eventLabel(incident.eventType)} detected',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: VGText.rowTitle.copyWith(color: open ? VG.foreground : VG.sidebarForeground),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              SeverityPill(incident.severity),
-                              StatusPill(incident.status),
-                              Text(incident.cameraId, style: VGText.small),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          clockTime(incident.startTime),
-                          style: VGText.meta.copyWith(
-                            fontFamily: VG.display,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: VG.sidebarForeground,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(timeAgo(incident.startTime), style: VGText.small),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A run of incidents as one grouped log panel.
+/// A short list of incidents as cards, e.g. the latest alerts on Home or the
+/// recent incidents on a camera page. Same cards as the Incidents list.
 class IncidentLog extends StatelessWidget {
   const IncidentLog(this.incidents, {super.key});
   final List<Incident> incidents;
 
   @override
-  Widget build(BuildContext context) =>
-      Panel(dividerIndent: 73, children: [for (final e in incidents) IncidentTile(e)]);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, e) in incidents.indexed) ...[if (i > 0) const SizedBox(height: 10), IncidentCard(e)],
+    ],
+  );
 }
 
 /// One incident as a card for the Incidents list: what was detected, the
@@ -115,6 +28,10 @@ class IncidentCard extends StatelessWidget {
   final Incident incident;
 
   static final _time = DateFormat('h:mm a');
+  static final _dated = DateFormat('d MMM, h:mm a');
+
+  /// Time alone for today; the date as well for anything older.
+  static String _when(DateTime t) => dayLabel(t) == 'Today' ? _time.format(t) : _dated.format(t);
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +93,7 @@ class IncidentCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         const Icon(Icons.schedule_rounded, size: 14, color: VG.mutedForeground),
                         const SizedBox(width: 5),
-                        Text(_time.format(incident.startTime), style: VGText.meta),
+                        Text(_when(incident.startTime), style: VGText.meta),
                       ],
                     ),
                     const SizedBox(height: 8),
