@@ -407,49 +407,147 @@ class _TypeColumns extends StatelessWidget {
 
 // ------------------------------------------------------------ confidence --
 
-class _ConfidenceChart extends StatelessWidget {
+/// Confidence of the latest detections, oldest to newest: one lollipop each,
+/// on a 0–100% scale with the 50% false-positive line. The headline is the
+/// average; tap any detection to see what it was and when.
+class _ConfidenceChart extends StatefulWidget {
   const _ConfidenceChart({required this.points});
   final List<ConfidencePoint> points;
 
   @override
+  State<_ConfidenceChart> createState() => _ConfidenceChartState();
+}
+
+class _ConfidenceChartState extends State<_ConfidenceChart> {
+  int? _picked; // null = the latest detection
+
+  static const _plotHeight = 150.0;
+
+  int _indexAt(double dx, double width) {
+    final n = widget.points.length;
+    final step = (width - _ConfidencePainter.left) / n;
+    return ((dx - _ConfidencePainter.left) / step).floor().clamp(0, n - 1);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final points = widget.points;
     if (points.isEmpty) return const _Empty('No detections yet');
-    final fmt = DateFormat('HH:mm');
+    final picked = (_picked ?? points.length - 1).clamp(0, points.length - 1);
     final avg = points.fold<double>(0, (a, p) => a + p.confidence) / points.length;
+    final low = points.where((p) => p.confidence < 0.5).length;
+    final p = points[picked];
+    final time = DateFormat('HH:mm');
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: 170,
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: _LinePainter(
-              values: points.map((p) => p.confidence).toList(),
-              line: VG.primary,
-              grid: VG.secondary,
-              threshold: VG.amber,
-              label: VGText.small.copyWith(fontSize: 11),
+        // Headline: the average, and how many fell under the line.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(percent(avg), style: VGText.figure.copyWith(fontFeatures: const [])),
+            const SizedBox(width: 8),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 3),
+              child: Text('average', style: VGText.meta),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Icon(
+                    low == 0 ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+                    size: 16,
+                    color: low == 0 ? VG.green : VG.amber,
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      low == 0 ? 'None below 50%' : '$low below 50%',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VGText.meta.copyWith(color: VG.foreground),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 6),
-        Padding(
-          padding: const EdgeInsets.only(left: 34),
+        const SizedBox(height: 14),
+        // The picked detection; tap or drag across the chart to change it.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: VG.muted, borderRadius: BorderRadius.circular(VG.radiusFrame)),
           child: Row(
             children: [
-              Text(fmt.format(points.first.time), style: VGText.small),
+              EventIcon(p.eventType, size: 17, color: VG.foreground),
+              const SizedBox(width: 9),
+              Flexible(
+                child: Text(
+                  eventLabel(p.eventType),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(time.format(p.time), style: VGText.meta),
               const Spacer(),
-              Text(fmt.format(points.last.time), style: VGText.small),
+              if (p.confidence < 0.5) ...[
+                const Icon(Icons.warning_amber_rounded, size: 15, color: VG.amber),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                percent(p.confidence),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        Row(
+        LayoutBuilder(
+          builder: (context, c) {
+            void pick(Offset o) => setState(() => _picked = _indexAt(o.dx, c.maxWidth));
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => pick(d.localPosition),
+              onHorizontalDragUpdate: (d) => pick(d.localPosition),
+              child: CustomPaint(
+                size: Size(c.maxWidth, _plotHeight),
+                painter: _ConfidencePainter(
+                  values: [for (final p in points) p.confidence],
+                  picked: picked,
+                  label: VGText.small.copyWith(fontSize: 11),
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: _ConfidencePainter.left),
+          child: Row(
+            children: [
+              Text(time.format(points.first.time), style: VGText.small),
+              const Spacer(),
+              Text(time.format(points.last.time), style: VGText.small),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Wrap(
+          spacing: 18,
+          runSpacing: 6,
           children: [
-            _Legend(color: VG.primary, text: 'Average ${percent(avg)}'),
-            const SizedBox(width: 18),
-            const _Legend(color: VG.amber, text: 'Below 50% counts as a false positive', dashed: true),
+            _Key(hollow: false, text: 'Detection'),
+            _Key(hollow: true, text: 'Below 50%, likely a false positive'),
           ],
         ),
       ],
@@ -457,56 +555,50 @@ class _ConfidenceChart extends StatelessWidget {
   }
 }
 
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.text, this.dashed = false});
-  final Color color;
+class _Key extends StatelessWidget {
+  const _Key({required this.hollow, required this.text});
+  final bool hollow;
   final String text;
-  final bool dashed;
 
   @override
-  Widget build(BuildContext context) => Flexible(
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 14,
-          height: dashed ? 2 : 3,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 9,
+        height: 9,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: hollow ? null : VG.primary,
+          border: hollow ? Border.all(color: VG.amber, width: 2) : null,
         ),
-        const SizedBox(width: 6),
-        Flexible(child: Text(text, style: VGText.small)),
-      ],
-    ),
+      ),
+      const SizedBox(width: 6),
+      Flexible(child: Text(text, style: VGText.small)),
+    ],
   );
 }
 
-class _LinePainter extends CustomPainter {
-  _LinePainter({
-    required this.values,
-    required this.line,
-    required this.grid,
-    required this.threshold,
-    required this.label,
-  });
+class _ConfidencePainter extends CustomPainter {
+  _ConfidencePainter({required this.values, required this.picked, required this.label});
   final List<double> values;
-  final Color line;
-  final Color grid;
-  final Color threshold;
+  final int picked;
   final TextStyle label;
 
-  static const _left = 34.0;
+  static const left = 34.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width - _left;
-    final h = size.height - 8;
-    double y(double v) => 4 + h * (1 - v.clamp(0.0, 1.0));
+    const top = 8.0;
+    final h = size.height - top - 2;
+    double y(double v) => top + h * (1 - v.clamp(0.0, 1.0));
 
-    final gridPaint = Paint()
-      ..color = grid.withValues(alpha: 0.6)
+    // Solid hairline grid with the scale on the left.
+    final grid = Paint()
+      ..color = VG.secondary.withValues(alpha: 0.7)
       ..strokeWidth = 1;
     for (final v in [0.0, 0.25, 0.5, 0.75, 1.0]) {
-      if (v != 0.5) canvas.drawLine(Offset(_left, y(v)), Offset(size.width, y(v)), gridPaint);
+      if (v != 0.5) canvas.drawLine(Offset(left, y(v)), Offset(size.width, y(v)), grid);
       final tp = TextPainter(
         text: TextSpan(text: '${(v * 100).round()}%', style: label),
         textDirection: TextDirection.ltr,
@@ -514,59 +606,59 @@ class _LinePainter extends CustomPainter {
       tp.paint(canvas, Offset(0, y(v) - tp.height / 2));
     }
 
-    final n = values.length;
-    double x(int i) => n == 1 ? _left + w / 2 : _left + w * i / (n - 1);
-
-    // Smooth curve through the points, with a soft fill underneath.
-    final path = Path()..moveTo(x(0), y(values[0]));
-    for (var i = 1; i < n; i++) {
-      final mx = (x(i - 1) + x(i)) / 2;
-      path.cubicTo(mx, y(values[i - 1]), mx, y(values[i]), x(i), y(values[i]));
-    }
-    if (n > 1) {
-      final fill = Path.from(path)
-        ..lineTo(x(n - 1), y(0))
-        ..lineTo(x(0), y(0))
-        ..close();
-      canvas.drawPath(
-        fill,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [line.withValues(alpha: 0.32), line.withValues(alpha: 0.0)],
-          ).createShader(Rect.fromLTWH(_left, 0, w, size.height)),
-      );
-    }
-
-    // Dashed 50% threshold.
+    // The 50% false-positive line: dashed, because it is a threshold.
     final dash = Paint()
-      ..color = threshold
+      ..color = VG.amber.withValues(alpha: 0.8)
       ..strokeWidth = 1.5;
-    for (var dx = _left; dx < size.width; dx += 8) {
+    for (var dx = left; dx < size.width; dx += 8) {
       canvas.drawLine(Offset(dx, y(0.5)), Offset(math.min(dx + 4, size.width), y(0.5)), dash);
     }
 
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = line
-        ..strokeWidth = 2.5
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round,
-    );
+    final n = values.length;
+    final step = (size.width - left) / n;
     for (var i = 0; i < n; i++) {
-      final low = values[i] < 0.5;
-      canvas.drawCircle(Offset(x(i), y(values[i])), 4, Paint()..color = VG.card);
-      canvas.drawCircle(Offset(x(i), y(values[i])), 3, Paint()..color = low ? threshold : line);
+      final x = left + step * (i + 0.5);
+      final v = values[i];
+      final isPicked = i == picked;
+      final isLow = v < 0.5;
+
+      if (isPicked) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(x - step / 2 + 1, top - 6, step - 2, h + 8), const Radius.circular(6)),
+          Paint()..color = VG.foreground.withValues(alpha: 0.06),
+        );
+      }
+      // Stem from the baseline, then the head with a surface ring.
+      canvas.drawLine(
+        Offset(x, y(0)),
+        Offset(x, y(v)),
+        Paint()
+          ..color = (isLow ? VG.amber : VG.primary).withValues(alpha: isPicked ? 0.8 : 0.4)
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
+      final r = isPicked ? 6.0 : 4.5;
+      canvas.drawCircle(Offset(x, y(v)), r + 2, Paint()..color = VG.card);
+      if (isLow) {
+        canvas.drawCircle(
+          Offset(x, y(v)),
+          r - 1,
+          Paint()
+            ..color = VG.amber
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      } else {
+        canvas.drawCircle(Offset(x, y(v)), r, Paint()..color = VG.primary);
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_LinePainter old) =>
+  bool shouldRepaint(_ConfidencePainter old) =>
+      old.picked != picked ||
       old.values.length != values.length ||
-      !List.generate(values.length, (i) => old.values[i] == values[i]).every((e) => e) ||
-      old.line != line;
+      !List.generate(values.length, (i) => old.values[i] == values[i]).every((e) => e);
 }
 
 enum MetricHealth { good, warning, critical, idle }
