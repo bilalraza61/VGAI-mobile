@@ -1,13 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/auth_controller.dart';
 import '../../core/providers.dart';
 import '../../core/ui.dart';
 import '../../models/models.dart';
 import '../../widgets/incident_tile.dart';
 import '../../widgets/mjpeg_view.dart';
-import 'cameras_screen.dart';
 
 class LiveCameraScreen extends ConsumerWidget {
   const LiveCameraScreen({super.key, required this.cameraId});
@@ -17,7 +15,6 @@ class LiveCameraScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final snap = ref.watch(liveProvider).value?.snapshot;
     final cam = snap?.cameras.where((c) => c.id == cameraId).firstOrNull;
-    final canControl = ref.watch(authProvider).profile?.canControlCameras ?? false;
 
     if (cam == null) {
       return Scaffold(
@@ -111,20 +108,6 @@ class LiveCameraScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                if (canControl) ...[
-                  const SizedBox(height: 14),
-                  cam.isOnline
-                      ? OutlinedButton.icon(
-                          onPressed: () => toggleCamera(context, ref, cam),
-                          icon: const Icon(Icons.stop_circle_outlined),
-                          label: const Text('Stop detection'),
-                        )
-                      : FilledButton.icon(
-                          onPressed: () => toggleCamera(context, ref, cam),
-                          icon: const Icon(Icons.play_circle_outline),
-                          label: const Text('Start detection'),
-                        ),
-                ],
                 const SizedBox(height: 26),
                 const SectionTitle('Recent incidents here'),
                 if (recent.isEmpty)

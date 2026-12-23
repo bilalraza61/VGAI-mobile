@@ -141,8 +141,6 @@ class VisionGuardApi {
     }
   }
 
-  Future<void> startCamera(String id) => _dio.post('/cameras/$id/start');
-  Future<void> stopCamera(String id) => _dio.post('/cameras/$id/stop');
 }
 
 /// True when the server could not be reached at all (as opposed to an error answer).
