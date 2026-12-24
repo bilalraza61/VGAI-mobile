@@ -38,7 +38,7 @@ void main() {
       ProviderScope(
         overrides: [prefsProvider.overrideWithValue(prefs)],
         child: MaterialApp(
-          theme: buildTheme(Brightness.dark),
+          theme: buildTheme(),
           home: Scaffold(body: OfflineView(onRetry: () => retried++)),
         ),
       ),

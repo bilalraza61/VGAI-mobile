@@ -31,9 +31,9 @@ class ConnectionBanner extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: VG.amber)),
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: VG.amber)),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Text.rich(
                 TextSpan(
                   children: [
@@ -47,7 +47,7 @@ class ConnectionBanner extends ConsumerWidget {
                     ),
                   ],
                 ),
-                style: TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 13),
               ),
             ),
             TextButton(onPressed: () => context.go('/settings'), child: const Text('Settings')),
@@ -110,7 +110,7 @@ class OfflineView extends ConsumerWidget {
                     : 'The VisionGuard server isn\'t responding. Check your internet connection '
                           'and the server address.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: VG.mutedForeground, height: 1.45),
+                style: TextStyle(color: VG.mutedForeground, height: 1.45),
               ),
               const SizedBox(height: 16),
               Container(
@@ -123,13 +123,13 @@ class OfflineView extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.dns_outlined, size: 16, color: VG.mutedForeground),
+                    Icon(Icons.dns_outlined, size: 16, color: VG.mutedForeground),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         server,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: VG.sidebarForeground),
+                        style: TextStyle(fontSize: 13, color: VG.sidebarForeground),
                       ),
                     ),
                   ],
@@ -175,11 +175,11 @@ class OfflineView extends ConsumerWidget {
     );
   }
 
-  static const _reconnecting = Row(
+  static Widget get _reconnecting => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6, color: VG.mutedForeground)),
-      SizedBox(width: 8),
+      const SizedBox(width: 8),
       Flexible(
         child: Text('Reconnecting automatically…', style: TextStyle(fontSize: 12.5, color: VG.mutedForeground)),
       ),

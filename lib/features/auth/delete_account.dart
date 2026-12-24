@@ -85,7 +85,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
                 'sign-in, and stops alerts on this phone. You can\'t undo it.',
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Notes and actions you added to incidents stay in your organization\'s incident records.',
                 style: TextStyle(color: VG.mutedForeground),
               ),

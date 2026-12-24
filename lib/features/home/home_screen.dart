@@ -223,6 +223,9 @@ class _WatchPanel extends StatelessWidget {
 
     final level = snap?.status == null ? HealthLevel.unknown : overallHealth(snap!.status!);
     return AnimatedContainer(
+      // Fades between all-clear and alarm, but swaps at once when the
+      // appearance changes, so the text never sits on the old background.
+      key: ValueKey(VG.isLight),
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
@@ -255,11 +258,11 @@ class _WatchPanel extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-            child: Text(headline, style: VGText.hero.copyWith(color: alarm ? const Color(0xFFFFE3E0) : VG.foreground)),
+            child: Text(headline, style: VGText.hero.copyWith(color: alarm ? VG.alarmInk : VG.foreground)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
-            child: Text(detail, style: const TextStyle(fontSize: 15, color: VG.sidebarForeground, height: 1.35)),
+            child: Text(detail, style: TextStyle(fontSize: 15, color: VG.sidebarForeground, height: 1.35)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
@@ -287,14 +290,14 @@ class _WatchPanel extends StatelessWidget {
                         _healthPhrase(level),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13.5, color: VG.sidebarForeground),
+                        style: TextStyle(fontSize: 13.5, color: VG.sidebarForeground),
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Details',
                       style: TextStyle(fontSize: 13.5, color: VG.primary, fontWeight: FontWeight.w600),
                     ),
-                    const Icon(Icons.chevron_right_rounded, size: 20, color: VG.primary),
+                    Icon(Icons.chevron_right_rounded, size: 20, color: VG.primary),
                   ],
                 ),
               ),
@@ -319,7 +322,7 @@ class _WatchPanel extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('System health', style: VGText.title),
+            Text('System health', style: VGText.title),
             const SizedBox(height: 16),
             _SystemDetails(status: snap.status!, snapshot: snap),
           ],
@@ -351,7 +354,7 @@ class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin 
     child: Container(
       width: 9,
       height: 9,
-      decoration: const BoxDecoration(color: VG.red, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: VG.red, shape: BoxShape.circle),
     ),
   );
 }
@@ -406,7 +409,7 @@ class _SystemDetails extends StatelessWidget {
     final level = overallHealth(status);
     final color = _healthColor(level);
     final services = serviceLines(status);
-    final muted = const TextStyle(color: VG.mutedForeground, fontSize: 13, height: 1.35);
+    final muted = TextStyle(color: VG.mutedForeground, fontSize: 13, height: 1.35);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

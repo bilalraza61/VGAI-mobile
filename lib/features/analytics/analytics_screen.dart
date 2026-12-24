@@ -233,7 +233,7 @@ class _SeverityDonut extends StatelessWidget {
                 children: [
                   Text('$total', style: VGText.figure),
                   const SizedBox(height: 2),
-                  const Text('open', style: VGText.small),
+                  Text('open', style: VGText.small),
                 ],
               ),
             ),
@@ -443,8 +443,8 @@ class _ConfidenceChartState extends State<_ConfidenceChart> {
           children: [
             Text(percent(avg), style: VGText.figure.copyWith(fontFeatures: const [])),
             const SizedBox(width: 8),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 3),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
               child: Text('average', style: VGText.meta),
             ),
             const SizedBox(width: 12),
@@ -492,7 +492,7 @@ class _ConfidenceChartState extends State<_ConfidenceChart> {
               Text(time.format(p.time), style: VGText.meta),
               const Spacer(),
               if (p.confidence < 0.5) ...[
-                const Icon(Icons.warning_amber_rounded, size: 15, color: VG.amber),
+                Icon(Icons.warning_amber_rounded, size: 15, color: VG.amber),
                 const SizedBox(width: 4),
               ],
               Text(
@@ -732,7 +732,7 @@ class _ConfidencePainter extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: const [VG.primary, VG.primary, VG.amber, VG.amber],
+            colors: [VG.primary, VG.primary, VG.amber, VG.amber],
             stops: [0, split, split, 1],
           ).createShader(plot)
           ..style = PaintingStyle.stroke
@@ -906,7 +906,7 @@ class _MetricGauge extends StatelessWidget {
               child: Center(
                 child: m.health == MetricHealth.idle
                     // Nothing running: say so instead of a lone dash.
-                    ? const Icon(Icons.pause_rounded, size: 26, color: VG.mutedForeground)
+                    ? Icon(Icons.pause_rounded, size: 26, color: VG.mutedForeground)
                     : Padding(
                         padding: const EdgeInsets.all(12),
                         child: FittedBox(child: Text(m.current, style: VGText.figure.copyWith(fontSize: 19))),

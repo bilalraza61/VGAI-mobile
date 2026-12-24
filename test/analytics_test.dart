@@ -70,22 +70,23 @@ void main() {
   group('performance metrics', () {
     const targets = PerformanceTargets();
     SystemStatus status({double fps = 10, double mem = 2, int running = 1}) => SystemStatus(
-          status: 'healthy',
-          uptimeSeconds: 0,
-          cpuUsage: 0,
-          memoryUsedGb: mem,
-          memoryTotalGb: 16,
-          components: const [],
-          runningCameras: running,
-          processingFps: fps,
-        );
+      status: 'healthy',
+      uptimeSeconds: 0,
+      cpuUsage: 0,
+      memoryUsedGb: mem,
+      memoryTotalGb: 16,
+      components: const [],
+      runningCameras: running,
+      processingFps: fps,
+    );
     EventStats stats({double delay = 0.2, double fpr = 1}) => EventStats(
-        totalEvents: 10,
-        byType: const {},
-        bySeverity: const {},
-        avgConfidence: 0.8,
-        avgProcessingDelay: delay,
-        falsePositiveRate: fpr);
+      totalEvents: 10,
+      byType: const {},
+      bySeverity: const {},
+      avgConfidence: 0.8,
+      avgProcessingDelay: delay,
+      falsePositiveRate: fpr,
+    );
 
     test('all good within targets', () {
       final m = buildPerformanceMetrics(stats(), status(), targets);
@@ -93,8 +94,7 @@ void main() {
     });
 
     test('uses the dashboard thresholds', () {
-      final m = buildPerformanceMetrics(
-          stats(delay: 1.5, fpr: 20), status(fps: 17, mem: 7), targets);
+      final m = buildPerformanceMetrics(stats(delay: 1.5, fpr: 20), status(fps: 17, mem: 7), targets);
       expect(m[0].health, MetricHealth.warning); // 1500ms <= 4x500
       expect(m[1].health, MetricHealth.warning); // 17 <= 1.2x15
       expect(m[2].health, MetricHealth.warning); // 7GB > 80% of 8
@@ -141,20 +141,21 @@ void main() {
     });
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        liveProvider.overrideWith((ref) => Stream.value(LiveState(snapshot: snap))),
-        performanceTargetsProvider.overrideWith((ref) async => const PerformanceTargets()),
-      ],
-      child: MaterialApp(theme: buildTheme(Brightness.dark), home: const AnalyticsScreen()),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          liveProvider.overrideWith((ref) => Stream.value(LiveState(snapshot: snap))),
+          performanceTargetsProvider.overrideWith((ref) async => const PerformanceTargets()),
+        ],
+        child: MaterialApp(theme: buildTheme(), home: const AnalyticsScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Total detections'), findsOneWidget);
     expect(find.text('40'), findsOneWidget);
     expect(find.text('Detections by type'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('False positives'), 300,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('False positives'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('8.0'), findsOneWidget); // processing FPS
     expect(tester.takeException(), isNull);
   });
