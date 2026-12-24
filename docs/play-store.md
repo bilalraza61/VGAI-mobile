@@ -23,7 +23,7 @@ Never commit them, email them or upload them anywhere public. If you lose them, 
 ## Before the first upload
 
 1. **Put the server on HTTPS with a public address.** Play users can't reach a laptop on your Wi-Fi, and the release app refuses `http://`. Options: a Cloudflare Tunnel or ngrok to the backend on port 8000, or a small cloud server with Caddy. Put the address in `API_URL` in `env.json` before building, for example `https://vision.example.com`. Users can also change it in Settings.
-2. **Turn on account deletion in Supabase.** Open Supabase → SQL Editor, paste [supabase/delete_own_account.sql](supabase/delete_own_account.sql), and run it. Then test it once: create a test account in the app and delete it from Settings.
+2. **Turn on account deletion in Supabase.** ✅ Done on 24 December 2026: [supabase/delete_own_account.sql](supabase/delete_own_account.sql) was run in Supabase → SQL Editor. Run it again only if you move to a new Supabase project. Still to do: test it once. Create a test account in the app, delete it from the "Waiting for approval" screen, then check in Supabase → Authentication → Users that it's gone.
 3. **Fill in the contact email** in [privacy-policy.md](privacy-policy.md) and [delete-account.md](delete-account.md). Replace `[support email]` with an address you're happy to show publicly. When someone emails to ask for deletion, delete them in Supabase → Authentication → Users.
 4. **Merge to `main`**, so these public links work in Play Console (the repo is public):
    - Privacy policy: `https://github.com/bilalraza61/VGAI-mobile/blob/main/docs/privacy-policy.md`
