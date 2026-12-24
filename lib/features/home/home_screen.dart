@@ -157,16 +157,6 @@ class HomeScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverToBoxAdapter(child: IncidentLog(latest)),
       ),
-      if (page.total > latest.length)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: TextButton(
-              onPressed: () => context.go('/incidents?status=all'),
-              child: Text('Show all ${page.total} incidents'),
-            ),
-          ),
-        ),
     ];
   }
 }
