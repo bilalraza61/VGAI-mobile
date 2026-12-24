@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth_controller.dart';
-import '../../core/env.dart';
 import '../../core/providers.dart';
 import '../../core/push_service.dart';
 import '../../core/ui.dart';
@@ -47,6 +46,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (value != null && value.trim().isNotEmpty) {
       await ref.read(serverUrlProvider.notifier).set(value);
+      await PushService.instance.onServerChanged();
       await _test();
     }
   }
@@ -156,10 +156,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SwitchListTile(
                 secondary: const Icon(Icons.notifications_active_outlined),
                 title: const Text('Push alerts on this phone'),
-                subtitle: Text(
-                  push.isAvailable
-                      ? 'Incidents arrive even when the app is closed'
-                      : 'Firebase is not configured in env.json',
+                subtitle: StreamBuilder<void>(
+                  stream: push.changes,
+                  builder: (_, _) => Text(switch (push.state) {
+                    PushState.on => 'On. Incidents arrive even when the app is closed.',
+                    PushState.off => 'Off for this phone.',
+                    PushState.blocked => 'Notifications are blocked. Allow them for VisionGuard in your phone settings.',
+                    PushState.waiting => 'Connecting this phone to the server…',
+                    PushState.notConfigured => 'Not set up in this version of the app.',
+                  }),
                 ),
                 value: push.isAvailable && push.isEnabled,
                 onChanged: push.isAvailable
@@ -179,11 +184,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 leading: Icon(Icons.shield_outlined),
                 title: Text('VisionGuard AI mobile'),
                 subtitle: Text('Fire, weapon and fall detection alerts'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.topic_outlined),
-                title: const Text('Alert topic'),
-                subtitle: Text(Env.pushTopic),
               ),
             ],
           ),

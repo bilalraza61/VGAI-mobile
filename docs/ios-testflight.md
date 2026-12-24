@@ -75,13 +75,23 @@ TestFlight builds expire after 90 days; start a new build to refresh.
 
 ## Push notifications on iPhone (optional)
 
-Push is off on iPhone until you:
+The code is ready; the TestFlight workflow turns on the push entitlements
+(`ios/Runner/RunnerPush.entitlements`) by itself. Push stays off on iPhone until you:
 
-1. Add an iOS app in the Firebase project (bundle ID `com.visionguard.vgaiMobile`)
-   and copy its app ID into `env.json` as `FIREBASE_IOS_APP_ID`.
-2. Upload an **APNs key** (Apple Developer → Keys) to Firebase → Project settings
-   → Cloud Messaging.
-3. Enable the **Push Notifications** capability for the app ID and the Runner
-   target, then rebuild.
+1. In the Apple Developer portal → **Identifiers** → `com.visionguard.vgaiMobile`,
+   turn on **Push Notifications** and **Time Sensitive Notifications**, then save.
+   (Time Sensitive lets critical alerts show through Focus modes.)
+2. Apple Developer → **Keys** → **+** → tick **Apple Push Notifications service (APNs)**
+   → download the `.p8` file (you can only download it once) and note the **Key ID**
+   and your **Team ID**.
+3. Firebase → Project settings → **General** → **Add app** → iOS, bundle ID
+   `com.visionguard.vgaiMobile`. Copy its **App ID** into `env.json` as
+   `FIREBASE_IOS_APP_ID` (you don't need `GoogleService-Info.plist`).
+4. Firebase → Project settings → **Cloud Messaging** → Apple app configuration →
+   upload the `.p8` APNs key with its Key ID and Team ID.
+5. Update `ENV_JSON` in Codemagic with the new `env.json` and run the TestFlight build.
+
+After install, open the app, sign in and tap **Allow** for notifications.
+Settings → Notifications should say "On".
 
 All other features work without push.

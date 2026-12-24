@@ -95,6 +95,13 @@ workflows:
       - name: Run tests
         script: flutter test
 
+      - name: Turn on push notifications (TestFlight build only)
+        script: |
+          # The App ID needs Push Notifications and Time Sensitive Notifications
+          # turned on in the Apple Developer portal (see docs/ios-testflight.md).
+          perl -pi -e 's|(PRODUCT_BUNDLE_IDENTIFIER = com\.visionguard\.vgaiMobile;)|$1\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = Runner/RunnerPush.entitlements;|' ios/Runner.xcodeproj/project.pbxproj
+          grep -c "RunnerPush.entitlements" ios/Runner.xcodeproj/project.pbxproj
+
       - name: Set up code signing
         script: xcode-project use-profiles
 

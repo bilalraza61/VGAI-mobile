@@ -141,6 +141,14 @@ class VisionGuardApi {
     }
   }
 
+
+  /// Registers this phone's push token for the signed-in user. The backend
+  /// only sends incident push notifications to registered, approved users.
+  Future<void> registerPushDevice(String token, String platform) =>
+      _dio.post('/api/v1/push/devices', data: {'token': token, 'platform': platform});
+
+  Future<void> unregisterPushDevice(String token) =>
+      _dio.post('/api/v1/push/devices/unregister', data: {'token': token});
 }
 
 /// True when the server could not be reached at all (as opposed to an error answer).

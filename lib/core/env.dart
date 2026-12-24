@@ -24,8 +24,8 @@ class Env {
   static const firebaseSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
   static const firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
 
-  /// FCM topic the alerts worker publishes to. Must match VG_FCM_TOPIC.
-  static const pushTopic = String.fromEnvironment('FCM_TOPIC', defaultValue: 'visionguard_alerts');
+  /// The iPhone app's bundle ID; the Firebase iOS app must be registered with it.
+  static const iosBundleId = 'com.visionguard.vgaiMobile';
 
   static bool get hasSupabase => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 
