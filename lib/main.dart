@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/env.dart';
+import 'core/network.dart';
 import 'core/providers.dart';
 import 'core/push_service.dart';
 import 'core/secure_session_storage.dart';
@@ -45,6 +46,9 @@ Future<void> main() async {
     publishableKey: Env.supabaseKey,
     // Session tokens live in the Android Keystore / iOS Keychain.
     authOptions: const FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
+    // Sign-in and account checks give up after 15 s instead of spinning for
+    // minutes when the phone's network has no internet.
+    httpClient: TimeLimitedClient(),
   );
   await PushService.instance.init(prefs);
 

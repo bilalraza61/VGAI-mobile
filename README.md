@@ -19,6 +19,7 @@ The app connects to the same FastAPI backend and Supabase accounts as the web da
 - **Push notifications** (Firebase Cloud Messaging) arrive even when the app is closed. Tapping one opens the incident.
 - **In-app banners** show new incidents while the app is open.
 - **Server address** can be changed in Settings, since the PC's Wi-Fi IP changes between networks.
+- **Appearance:** Dark (the default), Light, or Auto to follow the phone's dark mode. Camera views stay dark in every mode.
 
 ## Setup (local Wi-Fi demo)
 
@@ -118,11 +119,13 @@ lib/
 │   ├── env.dart              # --dart-define-from-file config
 │   ├── api_client.dart       # FastAPI REST client (dio)
 │   ├── server_address.dart   # server address rules (HTTPS only in release)
+│   ├── network.dart          # 15 s limit on Supabase calls, offline detection
 │   ├── sse_client.dart       # /stream/global live feed with reconnects
 │   ├── providers.dart        # Riverpod providers
-│   ├── auth_controller.dart  # Supabase session + profiles row
+│   ├── auth_controller.dart  # Supabase session + profiles row, offline retries
 │   ├── push_service.dart     # per-phone push registration and notification taps
-│   └── ui.dart               # theme, colours, formatting, small widgets
+│   ├── appearance.dart       # Dark / Light / Auto setting
+│   └── ui.dart               # theme, colour palettes, formatting, small widgets
 ├── models/models.dart
 ├── widgets/                  # incident tile, MJPEG viewer, connection banner
 └── features/                 # auth, home, incidents, cameras, analytics, users, settings
@@ -130,6 +133,7 @@ lib/
 
 ## Known limitations
 
+- **Signing in needs the internet.** Accounts live in Supabase, so signing in and the account check at start-up need internet even when the VisionGuard server is on the same Wi-Fi. Without it the app says so within 15 seconds, then keeps trying by itself.
 - **Live view** plays HTTP MJPEG feeds only, such as the IP Webcam app. RTSP and video-file cameras show a message instead.
 - **iPhone** builds are set up (Codemagic + TestFlight) but not yet tested on a device. iOS push is coded and switched on in the TestFlight build, but needs the Apple Developer Program, an APNs key and `FIREBASE_IOS_APP_ID` (see [docs/ios-testflight.md](docs/ios-testflight.md)). Free Sideloadly installs can't receive push. Android is the tested target.
 

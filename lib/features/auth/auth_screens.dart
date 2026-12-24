@@ -344,6 +344,27 @@ class PendingApprovalScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
+    if (auth.isOffline) {
+      final checking = auth.isCheckingProfile;
+      return _AuthScaffold(
+        title: "Can't check your account",
+        subtitle: accountCheckOfflineMessage,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton.icon(
+              onPressed: checking ? null : auth.loadProfile,
+              icon: checking
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2))
+                  : const Icon(Icons.refresh),
+              label: Text(checking ? 'Checking…' : 'Try again'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: auth.signOut, child: const Text('Sign out')),
+          ],
+        ),
+      );
+    }
     return _AuthScaffold(
       title: auth.profileError != null ? 'Account problem' : 'Waiting for approval',
       subtitle:
@@ -375,11 +396,17 @@ class PendingApprovalScreen extends ConsumerWidget {
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [AppLogo(size: 72), SizedBox(height: 24), CircularProgressIndicator()],
+        children: [
+          const AppLogo(size: 72),
+          const SizedBox(height: 24),
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text('Checking your account…', style: VGText.meta),
+        ],
       ),
     ),
   );
