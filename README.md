@@ -121,3 +121,7 @@ lib/
 
 - **Live view** plays HTTP MJPEG feeds only, such as the IP Webcam app. RTSP and video-file cameras show a message instead.
 - **iPhone** builds are set up (Codemagic + TestFlight) but not yet tested on a device. iOS push is coded and switched on in the TestFlight build, but needs the Apple Developer Program, an APNs key and `FIREBASE_IOS_APP_ID` (see [docs/ios-testflight.md](docs/ios-testflight.md)). Free Sideloadly installs can't receive push. Android is the tested target.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The Barlow fonts in `assets/fonts` are under the SIL Open Font License ([Barlow-OFL.txt](assets/fonts/Barlow-OFL.txt)).
