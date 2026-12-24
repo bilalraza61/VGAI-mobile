@@ -398,3 +398,64 @@ List<CameraInfo> liveFirst(List<CameraInfo> cams) => [
   ...cams.where((c) => c.isOnline),
   ...cams.where((c) => !c.isOnline),
 ];
+
+/// Overall health in plain words. The app shows this instead of CPU and memory,
+/// which stay on the web dashboard.
+enum HealthLevel { ok, issues, down, unknown }
+
+HealthLevel healthLevel(String status) => switch (status) {
+  'healthy' => HealthLevel.ok,
+  'degraded' => HealthLevel.issues,
+  'unhealthy' => HealthLevel.down,
+  _ => HealthLevel.unknown,
+};
+
+/// One service in the health sheet, named for a guard, not an engineer.
+class ServiceLine {
+  const ServiceLine(this.label, this.state, this.level);
+  final String label;
+  final String state;
+  final HealthLevel level;
+}
+
+List<ServiceLine> serviceLines(SystemStatus s) => [
+  for (final c in s.components) _serviceLine(c),
+];
+
+ServiceLine _serviceLine(ComponentState c) {
+  final name = c.name.toLowerCase();
+  if (name.contains('classification') || name == 'ecs') {
+    return c.status == 'running'
+        ? const ServiceLine('Detection', 'Working', HealthLevel.ok)
+        : const ServiceLine('Detection', 'Stopped', HealthLevel.issues);
+  }
+  if (name.contains('redis')) {
+    return c.status == 'connected'
+        ? const ServiceLine('Alert delivery', 'Working', HealthLevel.ok)
+        : const ServiceLine('Alert delivery', 'Not connected', HealthLevel.down);
+  }
+  if (name.contains('camera')) {
+    final m = RegExp(r'^(\d+)/(\d+)').firstMatch(c.status);
+    if (m == null) return ServiceLine('Cameras', c.status, HealthLevel.unknown);
+    final running = int.parse(m.group(1)!), total = int.parse(m.group(2)!);
+    if (total == 0) return const ServiceLine('Cameras', 'None added', HealthLevel.unknown);
+    return ServiceLine(
+      'Cameras',
+      running == total ? 'All $total running' : '$running of $total running',
+      running == total ? HealthLevel.ok : HealthLevel.issues,
+    );
+  }
+  final ok = const {'running', 'connected', 'healthy'}.contains(c.status);
+  return ServiceLine(c.name, ok ? 'Working' : c.status, ok ? HealthLevel.ok : HealthLevel.issues);
+}
+
+/// The worst of the server's own verdict and each service, so stopped cameras
+/// never show as "All systems working".
+HealthLevel overallHealth(SystemStatus s) {
+  const rank = {HealthLevel.unknown: 0, HealthLevel.ok: 1, HealthLevel.issues: 2, HealthLevel.down: 3};
+  var worst = healthLevel(s.status);
+  for (final l in serviceLines(s)) {
+    if (l.level != HealthLevel.unknown && rank[l.level]! > rank[worst]!) worst = l.level;
+  }
+  return worst;
+}

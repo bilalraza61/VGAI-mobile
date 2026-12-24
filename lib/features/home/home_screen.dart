@@ -223,6 +223,7 @@ class _WatchPanel extends StatelessWidget {
           );
     final alarm = snap != null && active > 0;
 
+    final level = snap?.status == null ? HealthLevel.unknown : overallHealth(snap!.status!);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
@@ -275,21 +276,22 @@ class _WatchPanel extends StatelessWidget {
           ),
           if (snap?.status != null)
             InkWell(
-              onTap: () => _showSystem(context, snap),
+              onTap: () => _showSystem(context, snap!),
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(VG.radiusHero)),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 14, 16),
                 child: Row(
                   children: [
-                    const Icon(Icons.memory_rounded, size: 17, color: VG.mutedForeground),
+                    Icon(_healthIcon(level), size: 18, color: _healthColor(level)),
                     const SizedBox(width: 8),
-                    Text(
-                      'System ${snap!.status!.status}',
-                      style: const TextStyle(fontSize: 13.5, color: VG.sidebarForeground),
+                    Expanded(
+                      child: Text(
+                        _healthPhrase(level),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13.5, color: VG.sidebarForeground),
+                      ),
                     ),
-                    const SizedBox(width: 12),
-                    Text('CPU ${snap.status!.cpuUsage.round()}%', style: VGText.meta),
-                    const Spacer(),
                     const Text(
                       'Details',
                       style: TextStyle(fontSize: 13.5, color: VG.primary, fontWeight: FontWeight.w600),
@@ -356,93 +358,124 @@ class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin 
   );
 }
 
+IconData _healthIcon(HealthLevel l) => switch (l) {
+  HealthLevel.ok => Icons.verified_user_rounded,
+  HealthLevel.issues => Icons.gpp_maybe_rounded,
+  HealthLevel.down => Icons.gpp_bad_rounded,
+  HealthLevel.unknown => Icons.shield_outlined,
+};
+
+Color _healthColor(HealthLevel l) => switch (l) {
+  HealthLevel.ok => VG.green,
+  HealthLevel.issues => VG.amber,
+  HealthLevel.down => VG.red,
+  HealthLevel.unknown => VG.mutedForeground,
+};
+
+String _healthPhrase(HealthLevel l) => switch (l) {
+  HealthLevel.ok => 'All systems working',
+  HealthLevel.issues => 'Running with issues',
+  HealthLevel.down => 'System problem',
+  HealthLevel.unknown => 'System status unknown',
+};
+
+String _healthDetail(HealthLevel l, List<ServiceLine> services) {
+  final camerasDown = services.any((s) => s.label == 'Cameras' && s.level != HealthLevel.ok);
+  final othersDown = services.any((s) => s.label != 'Cameras' && s.level != HealthLevel.ok);
+  if (l == HealthLevel.issues && camerasDown && !othersDown) {
+    final none = services.any((s) => s.label == 'Cameras' && s.state.startsWith('0 of'));
+    return none
+        ? 'No cameras are running, so nothing is being watched right now.'
+        : 'Stopped cameras are not being watched. The rest keep detecting.';
+  }
+  return switch (l) {
+    HealthLevel.ok => 'Cameras are watched and alerts reach your phone.',
+    HealthLevel.issues => 'Monitoring continues, but some alerts may be late or missed.',
+    HealthLevel.down => 'Alerts may not reach you. Tell your administrator.',
+    HealthLevel.unknown => 'The server did not report its status.',
+  };
+}
+
+/// What a guard needs to know: is it working, and if not, what part.
+/// CPU, memory and other machine figures stay on the web dashboard.
 class _SystemDetails extends StatelessWidget {
   const _SystemDetails({required this.status, required this.snapshot});
   final SystemStatus status;
   final LiveSnapshot snapshot;
 
-  Color _componentColor(String s) => switch (s) {
-    'running' || 'healthy' => VG.green,
-    'degraded' => VG.amber,
-    'error' || 'unhealthy' => VG.red,
-    _ => VG.mutedForeground,
-  };
-
   @override
   Widget build(BuildContext context) {
-    final mem = status.memoryTotalGb == 0 ? 0.0 : status.memoryUsedGb / status.memoryTotalGb;
-    final stats = snapshot.stats;
-    final muted = const TextStyle(color: VG.mutedForeground, fontSize: 13);
+    final level = overallHealth(status);
+    final color = _healthColor(level);
+    final services = serviceLines(status);
+    final muted = const TextStyle(color: VG.mutedForeground, fontSize: 13, height: 1.35);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Pill(titleCase(status.status), color: _componentColor(status.status)),
-            const Spacer(),
-            Text('Uptime ${uptime(status.uptimeSeconds)}', style: muted),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _Meter(label: 'CPU', value: status.cpuUsage / 100, text: '${status.cpuUsage.round()}%'),
-        const SizedBox(height: 12),
-        _Meter(
-          label: 'Memory',
-          value: mem,
-          text: '${status.memoryUsedGb.toStringAsFixed(1)} / ${status.memoryTotalGb.toStringAsFixed(1)} GB',
-        ),
-        const SizedBox(height: 16),
-        Text(
-          '${stats.totalEvents} incidents recorded, ${stats.bySeverity['critical'] ?? 0} critical still open.',
-          style: muted,
-        ),
-        if (status.components.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(VG.radius),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final c in status.components)
-                Pill(titleCase(c.name.replaceAll('_', ' ')), color: _componentColor(c.status), icon: Icons.circle),
+              Icon(_healthIcon(level), size: 26, color: color),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_healthPhrase(level), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(_healthDetail(level, services), style: muted),
+                  ],
+                ),
+              ),
             ],
           ),
-        ],
+        ),
+        if (services.isNotEmpty) ...[const SizedBox(height: 18), for (final s in services) _ServiceRow(s)],
+        const SizedBox(height: 14),
+        Text('Running for ${uptime(status.uptimeSeconds)}', style: muted),
+        const SizedBox(height: 4),
+        Text('Detailed server figures are on the web dashboard.', style: muted),
       ],
     );
   }
 }
 
-class _Meter extends StatelessWidget {
-  const _Meter({required this.label, required this.value, required this.text});
-  final String label;
-  final double value;
-  final String text;
+class _ServiceRow extends StatelessWidget {
+  const _ServiceRow(this.line);
+  final ServiceLine line;
 
   @override
   Widget build(BuildContext context) {
-    final v = value.clamp(0.0, 1.0);
-    final color = v > 0.85
-        ? VG.red
-        : v > 0.65
-        ? VG.amber
-        : VG.primary;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(label, style: const TextStyle(fontSize: 13)),
-            const Spacer(),
-            Text(text, style: const TextStyle(fontSize: 13, color: VG.mutedForeground)),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(value: v, minHeight: 6, color: color),
-        ),
-      ],
+    final color = _healthColor(line.level);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(line.label, style: const TextStyle(fontSize: 14.5))),
+          Text(
+            line.state,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: line.level == HealthLevel.ok ? VG.mutedForeground : color,
+              fontWeight: line.level == HealthLevel.ok ? FontWeight.w400 : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
