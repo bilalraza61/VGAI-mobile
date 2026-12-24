@@ -51,6 +51,18 @@ class PushService {
   bool _signedIn = false;
   bool _registered = false;
   bool _blocked = false;
+  Timer? _retry;
+  int _attempt = 0;
+
+  /// Waits between tries when this phone could not get a push token or reach
+  /// the server (the first try on a fresh install can fail). After the last
+  /// one it tries again on the next app start.
+  static const _retryDelays = [
+    Duration(seconds: 5),
+    Duration(seconds: 30),
+    Duration(minutes: 2),
+    Duration(minutes: 10),
+  ];
   SharedPreferences? _prefs;
   VisionGuardApi Function()? _api;
   StreamSubscription<String>? _tokenRefresh;
@@ -131,7 +143,13 @@ class PushService {
 
   /// Called when an approved user is signed in, on every app start. Each call
   /// also tells the backend this phone is still in use (tokens expire after 7 days).
-  Future<void> onSignedIn() async {
+  Future<void> onSignedIn() {
+    _attempt = 0;
+    return _turnOn();
+  }
+
+  Future<void> _turnOn() async {
+    _retry?.cancel();
     _signedIn = true;
     if (!_ready || !isEnabled) return _notify();
     try {
@@ -143,7 +161,24 @@ class PushService {
     } catch (e) {
       debugPrint('[Push] Could not turn on push: $e');
     }
+    if (_registered) {
+      _attempt = 0;
+    } else {
+      _scheduleRetry();
+    }
     _notify();
+  }
+
+  void _scheduleRetry() {
+    if (_attempt >= _retryDelays.length) {
+      debugPrint('[Push] Still not registered; will try again on the next app start.');
+      return;
+    }
+    final delay = _retryDelays[_attempt++];
+    debugPrint('[Push] Trying again in ${delay.inSeconds}s.');
+    _retry = Timer(delay, () {
+      if (_signedIn && isEnabled && !_registered) unawaited(_turnOn());
+    });
   }
 
   Future<void> onSignedOut() async {
@@ -195,6 +230,7 @@ class PushService {
   }
 
   Future<void> _unregister() async {
+    _retry?.cancel();
     _registered = false;
     _notify();
     if (!_ready) return;
@@ -215,5 +251,8 @@ class PushService {
   void _notify() => _changes.add(null);
 
   @visibleForTesting
-  Future<void> dispose() async => _tokenRefresh?.cancel();
+  Future<void> dispose() async {
+    _retry?.cancel();
+    await _tokenRefresh?.cancel();
+  }
 }
