@@ -108,6 +108,8 @@ class _VisionGuardAppState extends ConsumerState<VisionGuardApp> {
   void initState() {
     super.initState();
     // Open the incident from a tapped notification.
+    // Push registration talks to whichever server is set in Settings.
+    PushService.instance.attachApi(() => ref.read(apiProvider));
     final router = ref.read(routerProvider);
     _pushTaps = PushService.instance.openedEvents.listen((id) => router.push('/incident/$id'));
     final initial = PushService.instance.takeInitialEventId();

@@ -44,7 +44,6 @@ Fill in `env.json`. This file is git-ignored.
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Same values as the dashboard's `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` |
 | `API_URL` | `http://<PC-IP>:8000` (can also be changed later in the app) |
 | `FIREBASE_*` | See step 3. Leave empty to run without push. |
-| `FCM_TOPIC` | Leave as `visionguard_alerts` |
 
 ### 3. Firebase push (optional)
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com).
@@ -60,7 +59,12 @@ Fill in `env.json`. This file is git-ignored.
 
    You don't need to add `google-services.json` to the project.
 4. In Firebase, go to **Project settings → Service accounts → Generate new private key**. Save the file as `firebase-service-account.json` in the **root of the Vision-Guard-Ai repo**. It's git-ignored there.
-5. Rebuild the alert worker: `docker-compose up -d --build alert-worker`. Its log should say `FCM push enabled`.
+5. Rebuild the alert worker: `docker-compose up -d --build alert-worker`. Its log should say `FCM push enabled (registered devices only)`.
+6. Rebuild the app, sign in and allow notifications. **Settings → Notifications** should say "On".
+
+How it stays private: after an approved user signs in, the phone registers its own push token with the backend (`POST /api/v1/push/devices`). The backend sends alerts only to registered tokens: there is no shared topic, so the Firebase values inside the app are not enough to receive alerts. Signing out removes the token from the backend and deletes it at Firebase. Phones that don't open the app for 7 days stop getting alerts until they do, and a disabled account's phones are removed the next time it calls the API.
+
+On Android, alerts use a high-importance "Incident alerts" channel so they pop up with sound. Lock-screen content follows the phone's privacy setting.
 
 ### 4. Run
 ```bash
@@ -87,9 +91,10 @@ The iPhone app is built on a Codemagic cloud Mac (`codemagic.yaml`), so no Mac i
 ## Backend changes this app relies on
 
 These are in the Vision-Guard-Ai repo:
-- `alerts/push.py` plus a hook in `alerts/worker.py`: sends each alert-worthy incident to the FCM topic.
+- `alerts/push.py` plus a hook in `alerts/worker.py`: sends each alert-worthy incident to the registered phones.
+- `backend/app/api/push.py` and the `push_devices` table: phones register and remove their push tokens.
 - `alerts/requirements.txt`: adds `firebase-admin`.
-- `docker-compose.yml`: adds `VG_FCM_CREDENTIALS` and `VG_FCM_TOPIC` to the alert worker.
+- `docker-compose.yml`: adds `VG_FCM_CREDENTIALS` to the alert worker.
 - `backend/app/api/events.py`: adds a `mobile` action source, so notes read "Ali via Mobile App".
 - `backend/app/auth/`, the route changes and `migrations/003_secure_profiles.sql`: authentication and the role fixes described in that repo's `SECURITY_CHANGES.md`.
 
@@ -105,7 +110,7 @@ lib/
 │   ├── sse_client.dart       # /stream/global live feed with reconnects
 │   ├── providers.dart        # Riverpod providers
 │   ├── auth_controller.dart  # Supabase session + profiles row
-│   ├── push_service.dart     # FCM topic subscription and notification taps
+│   ├── push_service.dart     # per-phone push registration and notification taps
 │   └── ui.dart               # theme, colours, formatting, small widgets
 ├── models/models.dart
 ├── widgets/                  # incident tile, MJPEG viewer, connection banner
@@ -115,5 +120,4 @@ lib/
 ## Known limitations
 
 - **Live view** plays HTTP MJPEG feeds only, such as the IP Webcam app. RTSP and video-file cameras show a message instead.
-- **iPhone** builds are set up (Codemagic + TestFlight) but not yet tested on a device. iOS push also needs an APNs key and `FIREBASE_IOS_APP_ID`. Android is the tested target.
-- **Push uses one FCM topic.** Someone who pulls the Firebase config out of the APK could subscribe and see alert titles, but no incident data. The fix is per-device FCM tokens registered through an authenticated API.
+- **iPhone** builds are set up (Codemagic + TestFlight) but not yet tested on a device. iOS push is coded and switched on in the TestFlight build, but needs the Apple Developer Program, an APNs key and `FIREBASE_IOS_APP_ID` (see [docs/ios-testflight.md](docs/ios-testflight.md)). Free Sideloadly installs can't receive push. Android is the tested target.
