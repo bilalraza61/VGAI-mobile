@@ -39,72 +39,80 @@ class HomeScreen extends ConsumerWidget {
     final cams = liveFirst(snap?.cameras ?? const <CameraInfo>[]);
     final viewOff = ref.watch(liveViewOffProvider);
 
+    // The brand row and bell stay put, like every other tab's title bar;
+    // only the content below scrolls.
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(liveProvider);
-          ref.invalidate(homeFeedProvider);
-          await ref.read(homeFeedProvider.future);
-        },
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            const SliverToBoxAdapter(child: _TopBar()),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-              sliver: SliverToBoxAdapter(
-                child: _WatchPanel(snapshot: snap, connected: connected, offline: offline),
-              ),
-            ),
-            // Data on screen but the connection dropped: say so without hiding it.
-            if (offline && feed.value != null)
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                sliver: SliverToBoxAdapter(child: ConnectionBanner()),
-              ),
-            if (cams.isNotEmpty) ...[
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 26, 8, 0),
-                sliver: SliverToBoxAdapter(
-                  child: SectionTitle(
-                    'Cameras',
-                    trailing: '${cams.where((c) => c.isOnline).length} of ${cams.length} live',
-                    onAction: () => context.go('/cameras'),
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 118,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: cams.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (_, i) => CameraTile(
-                      cam: cams[i],
-                      dense: true,
-                      watching: !viewOff.contains(cams[i].id),
-                      onTap: () => context.push('/camera/${Uri.encodeComponent(cams[i].id)}'),
+      body: Column(
+        children: [
+          const _TopBar(),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(liveProvider);
+                ref.invalidate(homeFeedProvider);
+                await ref.read(homeFeedProvider.future);
+              },
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: _WatchPanel(snapshot: snap, connected: connected, offline: offline),
                     ),
                   ),
-                ),
-              ),
-            ],
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 26, 8, 0),
-              sliver: SliverToBoxAdapter(
-                child: SectionTitle(
-                  'Latest alerts',
-                  leading: connected ? const _LiveDot() : null,
-                  onAction: () => context.go('/incidents?status=all'),
-                ),
+                  // Data on screen but the connection dropped: say so without hiding it.
+                  if (offline && feed.value != null)
+                    const SliverPadding(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      sliver: SliverToBoxAdapter(child: ConnectionBanner()),
+                    ),
+                  if (cams.isNotEmpty) ...[
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 26, 8, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: SectionTitle(
+                          'Cameras',
+                          trailing: '${cams.where((c) => c.isOnline).length} of ${cams.length} live',
+                          onAction: () => context.go('/cameras'),
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 118,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: cams.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (_, i) => CameraTile(
+                            cam: cams[i],
+                            dense: true,
+                            watching: !viewOff.contains(cams[i].id),
+                            onTap: () => context.push('/camera/${Uri.encodeComponent(cams[i].id)}'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 26, 8, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: SectionTitle(
+                        'Latest alerts',
+                        leading: connected ? const _LiveDot() : null,
+                        onAction: () => context.go('/incidents?status=all'),
+                      ),
+                    ),
+                  ),
+                  ..._feed(context, ref, feed, offline),
+                  const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                ],
               ),
             ),
-            ..._feed(context, ref, feed, offline),
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
