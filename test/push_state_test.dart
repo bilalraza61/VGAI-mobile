@@ -6,4 +6,11 @@ void main() {
     expect(PushService.instance.isAvailable, isFalse);
     expect(PushService.instance.state, PushState.notConfigured);
   });
+
+  test('only critical incidents pop up while the app is open', () {
+    expect(PushService.isForegroundAlert({'severity': 'critical'}), isTrue);
+    expect(PushService.isForegroundAlert({'severity': 'high'}), isFalse);
+    expect(PushService.isForegroundAlert({'severity': 'medium'}), isFalse);
+    expect(PushService.isForegroundAlert({}), isFalse);
+  });
 }

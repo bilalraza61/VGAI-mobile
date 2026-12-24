@@ -7,6 +7,8 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:material_ui/material_ui.dart' show Color;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
@@ -40,7 +42,8 @@ enum PushState {
 /// server could not be reached.
 ///
 /// Android and iOS show the notification when the app is in the background or
-/// closed. While the app is open, in-app banners come from the live feed.
+/// closed. While the app is open, critical incidents still pop up as a phone
+/// notification; other severities show only as in-app banners from the live feed.
 class PushService {
   PushService._();
   static final instance = PushService._();
@@ -131,8 +134,72 @@ class PushService {
       _tokenRefresh = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
         if (_signedIn && isEnabled) unawaited(_register(token));
       });
+      await _initForegroundAlerts();
     } catch (e) {
       debugPrint('[Push] Firebase init failed: $e');
+    }
+  }
+
+  final _local = FlutterLocalNotificationsPlugin();
+
+  /// Phones don't show a push while its app is open, so critical incidents
+  /// that arrive then are shown as a local notification instead.
+  Future<void> _initForegroundAlerts() async {
+    await _local.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_vg'),
+        // Permission is asked once by Firebase Messaging after sign-in.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestSoundPermission: false,
+          requestBadgePermission: false,
+        ),
+      ),
+      onDidReceiveNotificationResponse: (r) {
+        final id = r.payload;
+        if (id != null && id.isNotEmpty) _openedEvents.add(id);
+      },
+    );
+    FirebaseMessaging.onMessage.listen((m) {
+      if (_signedIn && isEnabled && isForegroundAlert(m.data)) unawaited(_showForeground(m));
+    });
+  }
+
+  /// Which pushes also pop up while the app is open.
+  @visibleForTesting
+  static bool isForegroundAlert(Map<String, dynamic> data) => data['severity'] == 'critical';
+
+  Future<void> _showForeground(RemoteMessage m) async {
+    final id = _eventIdOf(m);
+    try {
+      await _local.show(
+        id: (id ?? m.messageId ?? '').hashCode & 0x7fffffff,
+        title: m.notification?.title ?? 'Critical incident',
+        body: m.notification?.body ?? 'Tap to review.',
+        payload: id,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'incident_alerts',
+            'Incident alerts',
+            channelDescription: 'Weapon, fire and fall detections from your cameras',
+            importance: Importance.high,
+            priority: Priority.high,
+            icon: 'ic_stat_vg',
+            color: Color(0xFFE5484D),
+            visibility: NotificationVisibility.private,
+            category: AndroidNotificationCategory.alarm,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBanner: true,
+            presentSound: true,
+            threadIdentifier: 'incidents',
+            interruptionLevel: InterruptionLevel.timeSensitive,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[Push] Could not show the alert while the app is open: $e');
     }
   }
 
