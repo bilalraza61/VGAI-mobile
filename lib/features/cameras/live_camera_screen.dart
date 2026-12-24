@@ -51,7 +51,7 @@ class LiveCameraScreen extends ConsumerWidget {
                         overlay: _BoxOverlay(boxes: boxes),
                       ),
                       const Viewfinder(inset: 12, arm: 18),
-                      if (cam.isOnline) const Positioned(top: 18, left: 22, child: LiveBadge()),
+                      if (cam.isOnline) const Positioned(top: 18, right: 22, child: LiveBadge()),
                     ],
                   )
                 : const ColoredBox(

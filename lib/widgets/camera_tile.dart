@@ -68,7 +68,6 @@ class CameraTile extends StatelessWidget {
               right: pad + 2,
               child: Row(
                 children: [
-                  if (online) ...[LiveBadge(dense: dense), SizedBox(width: dense ? 6 : 8)],
                   Expanded(
                     child: Text(
                       cam.name,
@@ -77,6 +76,8 @@ class CameraTile extends StatelessWidget {
                       style: VGText.osd.copyWith(fontSize: dense ? 12.5 : 15),
                     ),
                   ),
+                  // LIVE sits in the top-right corner, like a broadcast tag.
+                  if (online) ...[SizedBox(width: dense ? 6 : 8), LiveBadge(dense: dense)],
                 ],
               ),
             ),
@@ -93,7 +94,7 @@ class CameraTile extends StatelessWidget {
             if (!dense && online)
               Positioned(
                 right: pad + 2,
-                top: pad + 20,
+                top: pad + (dense ? 20 : 26),
                 child: Text('${cam.fps} fps', style: VGText.osd.copyWith(fontSize: 11.5, color: Colors.white70)),
               ),
             Positioned.fill(
