@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth_controller.dart';
 import '../../core/providers.dart';
 import '../../core/push_service.dart';
+import '../../core/server_address.dart';
 import '../../core/ui.dart';
+import '../auth/delete_account.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -18,34 +20,52 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _editServer() async {
     final controller = TextEditingController(text: ref.read(serverUrlProvider));
-    final value = await showDialog<String>(
+    String? error;
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Server address'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Your PC\'s Wi-Fi IP and the backend port, for example '
-              'http://192.168.1.10:8000. Run "ipconfig" on the PC to find the IPv4 address.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> save() async {
+            try {
+              await ref.read(serverUrlProvider.notifier).set(controller.text);
+              if (ctx.mounted) Navigator.pop(ctx, true);
+            } on FormatException catch (e) {
+              setDialogState(() => error = e.message);
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('Server address'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  allowPlainHttp
+                      ? 'Your PC\'s Wi-Fi IP and the backend port, for example '
+                            'http://192.168.1.10:8000. Run "ipconfig" on the PC to find the IPv4 address.'
+                      : 'The web address of your VisionGuard server, for example '
+                            'https://vision.example.com. Your administrator can tell you what it is.',
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  autofocus: true,
+                  onSubmitted: (_) => save(),
+                  decoration: InputDecoration(hintText: exampleServerUrl, errorText: error, errorMaxLines: 3),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.url,
-              autofocus: true,
-              decoration: const InputDecoration(hintText: 'http://192.168.1.10:8000'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Save')),
-        ],
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              FilledButton(onPressed: save, child: const Text('Save')),
+            ],
+          );
+        },
       ),
     );
-    if (value != null && value.trim().isNotEmpty) {
-      await ref.read(serverUrlProvider.notifier).set(value);
+    if (saved == true) {
       await PushService.instance.onServerChanged();
       await _test();
     }
@@ -161,7 +181,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   builder: (_, _) => Text(switch (push.state) {
                     PushState.on => 'On. Incidents arrive even when the app is closed.',
                     PushState.off => 'Off for this phone.',
-                    PushState.blocked => 'Notifications are blocked. Allow them for VisionGuard in your phone settings.',
+                    PushState.blocked =>
+                      'Notifications are blocked. Allow them for VisionGuard in your phone settings.',
                     PushState.waiting => 'Connecting this phone to the server…',
                     PushState.notConfigured => 'Not set up in this version of the app.',
                   }),
@@ -184,6 +205,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 leading: Icon(Icons.shield_outlined),
                 title: Text('VisionGuard AI mobile'),
                 subtitle: Text('Fire, weapon and fall detection alerts'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _label(context, 'Account'),
+          Panel(
+            children: [
+              ListTile(
+                leading: Icon(Icons.person_remove_outlined, color: theme.colorScheme.error),
+                title: Text('Delete account', style: TextStyle(color: theme.colorScheme.error)),
+                subtitle: const Text('Permanently remove your account from VisionGuard'),
+                onTap: () => confirmDeleteAccount(context),
               ),
             ],
           ),

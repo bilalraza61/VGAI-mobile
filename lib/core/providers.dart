@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import 'api_client.dart';
 import 'env.dart';
+import 'server_address.dart';
 import 'sse_client.dart';
 
 /// Overridden in main() with the loaded instance.
@@ -17,12 +18,9 @@ class ServerUrlNotifier extends Notifier<String> {
   @override
   String build() => ref.watch(prefsProvider).getString(_serverUrlKey) ?? Env.defaultApiUrl;
 
+  /// Throws a [FormatException] with a message for the user if [url] can't be used.
   Future<void> set(String url) async {
-    var clean = url.trim();
-    if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
-      clean = 'http://$clean';
-    }
-    clean = clean.replaceAll(RegExp(r'/+$'), '');
+    final clean = normalizeServerUrl(url);
     await ref.read(prefsProvider).setString(_serverUrlKey, clean);
     state = clean;
   }
@@ -47,6 +45,10 @@ class LiveState {
 /// incidents and live boxes, refreshed every 1.5 seconds.
 final liveProvider = StreamProvider.autoDispose<LiveState>((ref) async* {
   final base = ref.watch(serverUrlProvider);
+  if (!isAllowedServerUrl(base)) {
+    yield const LiveState(error: httpsRequiredMessage);
+    return;
+  }
   LiveSnapshot? last;
   final stream = sseJsonStream(
     Uri.parse('$base/stream/global'),

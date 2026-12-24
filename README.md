@@ -73,6 +73,14 @@ flutter run --dart-define-from-file=env.json
 ```
 In VS Code, the included launch configuration already passes this flag.
 
+To install on your own phone and still reach the laptop over Wi-Fi, build a profile APK: release builds only accept `https://` server addresses.
+```bash
+flutter build apk --profile --dart-define-from-file=env.json
+```
+
+### 6. Google Play
+Signing, the release build, store listing text and the Play Console checklist are in [docs/play-store.md](docs/play-store.md).
+
 ### 5. iPhone (optional)
 The iPhone app is built on a Codemagic cloud Mac (`codemagic.yaml`), so no Mac is needed. Two ways to install it:
 - **Free, on your own iPhone:** unsigned build + Sideloadly with a normal Apple ID. Re-install every 7 days. See [docs/ios-sideload.md](docs/ios-sideload.md).
@@ -83,10 +91,12 @@ The iPhone app is built on a Codemagic cloud Mac (`codemagic.yaml`), so no Mac i
 - **Every backend request is authenticated.** The app sends the user's Supabase access token: on REST calls, the live stream, and backend-served images and clips. The backend verifies the token and the user's role on every route.
 - **Approval is enforced server-side.** Accounts that aren't approved get 403 from the API, not just a "waiting" screen in the app.
 - **The login session is encrypted.** It's stored with `flutter_secure_storage` (Android Keystore / iOS Keychain), not plain preferences.
-- **No Android backups** (`allowBackup="false"`), so tokens can't be copied off the phone with `adb backup`.
+- **No Android backups or device transfer** (`allowBackup="false"` plus `data_extraction_rules.xml` for Android 12+), so tokens can't be copied off the phone.
 - **Role-limited registration.** Registering from the app always creates an inactive viewer. An admin sets the role in the dashboard.
 - **Secrets stay out of git.** `env.json` is git-ignored, and the Firebase service-account key lives only on the backend machine.
-- **Cleartext HTTP is allowed** (`usesCleartextTraffic`) because a local demo backend has no TLS certificate. Use HTTPS for anything beyond a trusted Wi-Fi.
+- **HTTPS only in release builds.** The Play Store build refuses `http://` server addresses and never sends the sign-in token in plain text (`lib/core/server_address.dart`, `usesCleartextTraffic="false"`). Debug and profile builds accept `http://` so you can test against a laptop on the same Wi-Fi.
+- **Signed with your own upload key.** Release builds need `android/key.properties` (git-ignored) and never fall back to the public debug key.
+- **Users can delete their account** in the app (Settings → Delete account), after entering their password again.
 
 ## Backend changes this app relies on
 
@@ -107,6 +117,7 @@ lib/
 ├── core/
 │   ├── env.dart              # --dart-define-from-file config
 │   ├── api_client.dart       # FastAPI REST client (dio)
+│   ├── server_address.dart   # server address rules (HTTPS only in release)
 │   ├── sse_client.dart       # /stream/global live feed with reconnects
 │   ├── providers.dart        # Riverpod providers
 │   ├── auth_controller.dart  # Supabase session + profiles row

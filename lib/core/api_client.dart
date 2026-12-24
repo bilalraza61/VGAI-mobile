@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
+import 'server_address.dart';
 
 /// REST client for the VisionGuard FastAPI backend.
 class VisionGuardApi {
@@ -17,7 +18,16 @@ class VisionGuardApi {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          // Sent for when the backend starts verifying Supabase tokens.
+          // Never send the sign-in token over plain HTTP in a release build.
+          if (!isAllowedServerUrl(options.uri.toString())) {
+            return handler.reject(
+              DioException.connectionError(
+                requestOptions: options,
+                reason: httpsRequiredMessage,
+                error: const InsecureServerAddress(),
+              ),
+            );
+          }
           final token = Supabase.instance.client.auth.currentSession?.accessToken;
           if (token != null) options.headers['Authorization'] = 'Bearer $token';
           handler.next(options);
@@ -32,11 +42,25 @@ class VisionGuardApi {
   /// Tells the backend which channel an action came from (shown in notes).
   static const actionSource = 'mobile';
 
-  /// Headers for media the backend serves (images, clips). Cloudinary URLs ignore them.
+  /// Headers for media the backend serves (images, clips). The sign-in token
+  /// goes only to the VisionGuard server itself, never to other hosts such as
+  /// Cloudinary, and never over plain HTTP in a release build.
   Map<String, String> mediaHeaders(String url) {
-    if (!url.startsWith(baseUrl)) return const {};
+    if (!_isOwnServer(url) || !isAllowedServerUrl(url)) return const {};
     final token = Supabase.instance.client.auth.currentSession?.accessToken;
     return token == null ? const {} : {'Authorization': 'Bearer $token'};
+  }
+
+  /// Same scheme, host and port as [baseUrl]. A plain prefix check would also
+  /// match look-alike hosts such as `https://vision.example.com.evil.net`.
+  bool _isOwnServer(String url) {
+    final target = Uri.tryParse(url);
+    final own = Uri.tryParse(baseUrl);
+    return target != null &&
+        own != null &&
+        target.scheme == own.scheme &&
+        target.host == own.host &&
+        target.port == own.port;
   }
 
   /// Turns a relative media path such as `/detections/images/x.jpg` into a full URL.
@@ -96,19 +120,11 @@ class VisionGuardApi {
       _dio.post('/events/$id/notes', data: {'content': content, 'user_name': userName});
 
   Future<Incident> acknowledge(String id, String userName) async {
-    final r = await _dio.put(
-      '/events/$id/acknowledge',
-      data: {'user_name': userName, 'source': actionSource},
-    );
+    final r = await _dio.put('/events/$id/acknowledge', data: {'user_name': userName, 'source': actionSource});
     return Incident.fromJson(Map<String, dynamic>.from(r.data));
   }
 
-  Future<Incident> resolve(
-    String id, {
-    required String userName,
-    required String resolution,
-    String? note,
-  }) async {
+  Future<Incident> resolve(String id, {required String userName, required String resolution, String? note}) async {
     final r = await _dio.put(
       '/events/$id/resolve',
       data: {
@@ -141,7 +157,6 @@ class VisionGuardApi {
     }
   }
 
-
   /// Registers this phone's push token for the signed-in user. The backend
   /// only sends incident push notifications to registered, approved users.
   Future<void> registerPushDevice(String token, String platform) =>
@@ -163,13 +178,17 @@ bool isConnectionError(Object error) =>
 /// A short, human-readable message for an error thrown by [VisionGuardApi].
 String describeError(Object error) {
   if (error is DioException) {
+    if (error.error is InsecureServerAddress) return httpsRequiredMessage;
     final detail = error.response?.data is Map ? error.response?.data['detail'] : null;
     if (detail != null) return '$detail';
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.connectionError:
-        return 'Cannot reach the VisionGuard server. Check the server address in Settings '
-            'and that the phone is on the same Wi-Fi.';
+        return allowPlainHttp
+            ? 'Cannot reach the VisionGuard server. Check the server address in Settings '
+                  'and that the phone is on the same Wi-Fi.'
+            : 'Cannot reach the VisionGuard server. Check your internet connection and the '
+                  'server address in Settings.';
       case DioExceptionType.receiveTimeout:
         return 'The server took too long to answer.';
       default:
