@@ -49,3 +49,8 @@ app.*.map.json
 
 # Local secrets (Supabase / Firebase keys) - see env.example.json
 env.json
+# Firebase config files: the app reads its values from env.json instead
+google-services.json
+GoogleService-Info.plist
+# Never commit backend keys
+*service-account*.json
