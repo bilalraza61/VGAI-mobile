@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_controller.dart';
 import '../../core/ui.dart';
+import 'delete_account.dart';
 
 /// Shared layout: logo, title and a centred, scrollable form.
 class _AuthScaffold extends StatelessWidget {
@@ -363,6 +364,12 @@ class PendingApprovalScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: auth.signOut, child: const Text('Sign out')),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: () => confirmDeleteAccount(context),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            child: const Text('Delete my account'),
+          ),
         ],
       ),
     );

@@ -92,6 +92,30 @@ class AuthController extends ChangeNotifier {
 
   Future<void> resetPassword(String email) => _auth.resetPasswordForEmail(email.trim());
 
+  /// Permanently deletes the signed-in user's account (Google Play requires an
+  /// in-app way to do this). Needs the `delete_own_account` function in
+  /// Supabase (docs/supabase/delete_own_account.sql). The password is checked
+  /// first, so nobody holding an unlocked phone can delete the account.
+  Future<void> deleteAccount(String password) async {
+    final email = _session?.user.email;
+    if (email == null) throw const AuthException('You are not signed in.');
+    await _auth.signInWithPassword(email: email, password: password);
+    // Take this phone off the push list while the account still exists.
+    await PushService.instance.onSignedOut();
+    try {
+      await Supabase.instance.client.rpc('delete_own_account');
+    } catch (_) {
+      // Still signed in, so turn push back on for this phone.
+      if (_profile?.isActive ?? false) unawaited(PushService.instance.onSignedIn());
+      rethrow;
+    }
+    // The account is gone on the server. signOut clears the phone's session
+    // before it calls the server, so a failed call there doesn't matter.
+    try {
+      await _auth.signOut();
+    } catch (_) {}
+  }
+
   Future<void> signOut() async {
     await PushService.instance.onSignedOut();
     await _auth.signOut();

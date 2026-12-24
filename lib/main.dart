@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,10 @@ import 'core/secure_session_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Keep the app's debug messages out of the phone's log in release builds:
+  // anyone with USB debugging access can read it.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
 
   // Draw behind the system bars so the navy app shows through them, instead of
   // Android's default light-grey navigation bar.
