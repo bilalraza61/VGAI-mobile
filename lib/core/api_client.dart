@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
+import 'network.dart';
 import 'server_address.dart';
 
 /// REST client for the VisionGuard FastAPI backend.
@@ -195,6 +196,9 @@ String describeError(Object error) {
         return error.message ?? 'Request failed';
     }
   }
+  // Supabase's own text here is a raw exception that also shows its address.
+  if (error is AuthRetryableFetchException) return signInUnreachableMessage;
+  if (isNetworkError(error)) return noConnectionMessage;
   if (error is AuthException) return error.message;
   if (error is PostgrestException) return error.message;
   return error.toString();

@@ -1,28 +1,48 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
+import 'network.dart';
 import 'push_service.dart';
+
+/// Shown while the account can't be checked because Supabase is unreachable.
+const accountCheckOfflineMessage =
+    'VisionGuard needs the internet to confirm your account. Check that the phone is online. '
+    'It keeps trying by itself.';
+
+/// How long to wait before the next automatic account check while offline:
+/// 5 s, 10 s, 20 s, then every 30 s.
+@visibleForTesting
+Duration profileRetryDelay(int attempt) => Duration(seconds: min(30, 5 << min(attempt, 3)));
 
 /// Supabase session plus the user's row from the `profiles` table
 /// (shared with the web dashboard).
 class AuthController extends ChangeNotifier {
   AuthController() {
     _session = _auth.currentSession;
-    _sub = _auth.onAuthStateChange.listen((data) {
-      final hadUser = _session?.user.id;
-      _session = data.session;
-      if (_session == null) {
-        _profile = null;
-        _profileError = null;
-        notifyListeners();
-      } else if (_session!.user.id != hadUser || _profile == null) {
-        loadProfile();
-      }
-    });
+    _sub = _auth.onAuthStateChange.listen(
+      (data) {
+        final hadUser = _session?.user.id;
+        _session = data.session;
+        if (_session == null) {
+          _retry?.cancel();
+          _retries = 0;
+          _offline = false;
+          _profile = null;
+          _profileError = null;
+          notifyListeners();
+        } else if (_session!.user.id != hadUser || _profile == null) {
+          loadProfile();
+        }
+      },
+      // A background token refresh that failed, for example while offline.
+      // Supabase keeps the session and tries again by itself.
+      onError: (Object e) => debugPrint('[Auth] $e'),
+    );
     if (_session != null) loadProfile();
   }
 
@@ -33,6 +53,9 @@ class AuthController extends ChangeNotifier {
   UserProfile? _profile;
   String? _profileError;
   bool _loadingProfile = false;
+  bool _offline = false;
+  Timer? _retry;
+  int _retries = 0;
 
   bool get isSignedIn => _session != null;
   UserProfile? get profile => _profile;
@@ -41,30 +64,52 @@ class AuthController extends ChangeNotifier {
   /// Signed in but the profile is still being fetched.
   bool get isResolving => isSignedIn && _profile == null && _profileError == null;
 
+  /// The last account check couldn't reach Supabase. It's tried again
+  /// automatically until it gets through.
+  bool get isOffline => _offline;
+
+  /// An account check is running.
+  bool get isCheckingProfile => _loadingProfile;
+
   String get displayName => _profile?.name ?? _session?.user.email ?? 'Operator';
 
   Future<void> loadProfile() async {
     final user = _session?.user;
     if (user == null || _loadingProfile) return;
+    _retry?.cancel();
     _loadingProfile = true;
-    _profileError = null;
+    // While offline, the offline notice stays up during the next attempt, so
+    // the screen doesn't flip back to the loading spinner every time.
+    if (!_offline) _profileError = null;
     notifyListeners();
     try {
       final row = await Supabase.instance.client
           .from('profiles')
           .select('id, email, name, role, status')
           .eq('id', user.id)
-          .maybeSingle();
+          .maybeSingle()
+          // One attempt: when it fails, the retry below takes over, quietly.
+          .retry(enabled: false);
+      _offline = false;
+      _retries = 0;
       if (row == null) {
         _profileError = 'No profile found for this account.';
       } else {
+        _profileError = null;
         _profile = UserProfile.fromJson(row);
         if (_profile!.isActive) {
           unawaited(PushService.instance.onSignedIn());
         }
       }
     } catch (e) {
-      _profileError = 'Could not load your profile: $e';
+      if (isNetworkError(e)) {
+        _offline = true;
+        _profileError = accountCheckOfflineMessage;
+        _retry = Timer(profileRetryDelay(_retries++), loadProfile);
+      } else {
+        _offline = false;
+        _profileError = 'Could not load your profile: $e';
+      }
     } finally {
       _loadingProfile = false;
       notifyListeners();
@@ -117,12 +162,21 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    await PushService.instance.onSignedOut();
-    await _auth.signOut();
+    // Offline, the push clean-up can take a while: it carries on in the
+    // background instead of holding up signing out.
+    await PushService.instance.onSignedOut().timeout(const Duration(seconds: 10), onTimeout: () {});
+    try {
+      await _auth.signOut();
+    } catch (e) {
+      // The phone's session is cleared before the server is told, so offline
+      // the user is still signed out here; only the server isn't told.
+      if (!isNetworkError(e)) rethrow;
+    }
   }
 
   @override
   void dispose() {
+    _retry?.cancel();
     _sub.cancel();
     super.dispose();
   }
