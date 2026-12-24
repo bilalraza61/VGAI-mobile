@@ -180,7 +180,7 @@ class _Placeholder extends StatelessWidget {
         gradient: RadialGradient(
           center: const Alignment(0, -0.2),
           radius: 1.1,
-          colors: online ? const [Color(0xFF1E3354), VG.sidebar] : const [VG.muted, VG.sidebar],
+          colors: online ? [const Color(0xFF1E3354), VG.monitor.sidebar] : [VG.monitor.muted, VG.monitor.sidebar],
         ),
       ),
       child: Center(
@@ -193,12 +193,15 @@ class _Placeholder extends StatelessWidget {
                   : online
                   ? Icons.videocam_outlined
                   : Icons.videocam_off_outlined,
-              color: VG.mutedForeground.withValues(alpha: viewOff ? 0.8 : 0.45),
+              color: VG.monitor.mutedForeground.withValues(alpha: viewOff ? 0.8 : 0.45),
               size: dense ? 24 : 32,
             ),
             if ((viewOff || notInApp) && !dense) ...[
               const SizedBox(height: 6),
-              Text(viewOff ? 'Live view off' : 'Picture in web dashboard only', style: VGText.small),
+              Text(
+                viewOff ? 'Live view off' : 'Picture in web dashboard only',
+                style: VGText.small.copyWith(color: VG.monitor.mutedForeground),
+              ),
             ],
           ],
         ),

@@ -54,27 +54,27 @@ class LiveCameraScreen extends ConsumerWidget {
                       if (cam.isOnline) const Positioned(top: 18, right: 22, child: LiveBadge()),
                     ],
                   )
-                : const ColoredBox(
-                    color: VG.sidebar,
+                : ColoredBox(
+                    color: VG.monitor.sidebar,
                     child: Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.videocam_off_outlined, size: 36, color: VG.mutedForeground),
-                            SizedBox(height: 10),
+                            Icon(Icons.videocam_off_outlined, size: 36, color: VG.monitor.mutedForeground),
+                            const SizedBox(height: 10),
                             Text(
                               'Live view not available in the app',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: VG.foreground, fontWeight: FontWeight.w600),
+                              style: TextStyle(color: VG.monitor.foreground, fontWeight: FontWeight.w600),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
                               'This camera streams over RTSP or from a video file. '
                               'Open it in the web dashboard to watch it live.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: VG.mutedForeground, fontSize: 12.5),
+                              style: TextStyle(color: VG.monitor.mutedForeground, fontSize: 12.5),
                             ),
                           ],
                         ),
@@ -119,7 +119,7 @@ class LiveCameraScreen extends ConsumerWidget {
                           label: const Text('Turn live view on'),
                         ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Only on this phone. The camera keeps running and detecting for everyone.',
                     textAlign: TextAlign.center,
                     style: VGText.small,
@@ -128,8 +128,8 @@ class LiveCameraScreen extends ConsumerWidget {
                 const SizedBox(height: 26),
                 const SectionTitle('Recent incidents here'),
                 if (recent.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text('Nothing among the latest incidents came from this camera.', style: VGText.meta),
                   )
                 else
@@ -208,9 +208,9 @@ class _Box extends StatelessWidget {
   final LiveBox box;
 
   Color get _color => switch (box.model) {
-    'fire' => VG.amber,
-    'fall' => VG.purple,
-    _ => VG.red,
+    'fire' => VG.monitor.amber,
+    'fall' => VG.monitor.purple,
+    _ => VG.monitor.red,
   };
 
   @override
@@ -241,16 +241,16 @@ class _ViewOff extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: VG.sidebar,
+    color: VG.monitor.sidebar,
     child: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.visibility_off_outlined, size: 34, color: VG.mutedForeground),
+          Icon(Icons.visibility_off_outlined, size: 34, color: VG.monitor.mutedForeground),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Live view is off',
-            style: TextStyle(color: VG.foreground, fontWeight: FontWeight.w600),
+            style: TextStyle(color: VG.monitor.foreground, fontWeight: FontWeight.w600),
           ),
           if (onWatch != null) ...[
             const SizedBox(height: 10),

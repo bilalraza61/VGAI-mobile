@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/appearance.dart';
 import 'core/auth_controller.dart';
 import 'core/providers.dart';
 import 'core/push_service.dart';
@@ -101,12 +103,30 @@ class VisionGuardApp extends ConsumerStatefulWidget {
   ConsumerState<VisionGuardApp> createState() => _VisionGuardAppState();
 }
 
-class _VisionGuardAppState extends ConsumerState<VisionGuardApp> {
+class _VisionGuardAppState extends ConsumerState<VisionGuardApp> with WidgetsBindingObserver {
   StreamSubscription<String>? _pushTaps;
+
+  VGPalette get _wantedPalette =>
+      ref.read(appearanceProvider).paletteFor(WidgetsBinding.instance.platformDispatcher.platformBrightness);
+
+  /// Switches the colours for Settings → Appearance, or when "Auto" follows
+  /// the phone into or out of dark mode.
+  void _applyAppearance() {
+    final palette = _wantedPalette;
+    if (identical(palette, VG.palette) || !mounted) return;
+    VG.usePalette(palette);
+    refreshForPalette(context as Element);
+    setState(() {});
+  }
+
+  @override
+  void didChangePlatformBrightness() => _applyAppearance();
 
   @override
   void initState() {
     super.initState();
+    VG.usePalette(_wantedPalette);
+    WidgetsBinding.instance.addObserver(this);
     // Open the incident from a tapped notification.
     // Push registration talks to whichever server is set in Settings.
     PushService.instance.attachApi(() => ref.read(apiProvider));
@@ -120,20 +140,36 @@ class _VisionGuardAppState extends ConsumerState<VisionGuardApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pushTaps?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(appearanceProvider, (_, _) => _applyAppearance());
+    final light = VG.isLight;
     return MaterialApp.router(
       title: 'VisionGuard',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: ThemeMode.dark,
+      theme: buildTheme(),
+      // Switch in one step: screens read VG colours directly and don't animate.
+      themeAnimationDuration: Duration.zero,
       scaffoldMessengerKey: scaffoldMessengerKey,
       routerConfig: ref.watch(routerProvider),
+      // Status and navigation bar icons dark on the light look, light on the dark one.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: light ? Brightness.dark : Brightness.light,
+          statusBarBrightness: light ? Brightness.light : Brightness.dark,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness: light ? Brightness.dark : Brightness.light,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        child: child!,
+      ),
     );
   }
 }
@@ -173,8 +209,8 @@ class _Shell extends ConsumerWidget {
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: VG.card, width: 1.5)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: VG.barBorder, width: 1.5)),
         ),
         child: NavigationBar(
           selectedIndex: shell.currentIndex,

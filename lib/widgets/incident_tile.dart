@@ -80,7 +80,7 @@ class IncidentCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.videocam_outlined, size: 14, color: VG.mutedForeground),
+                        Icon(Icons.videocam_outlined, size: 14, color: VG.mutedForeground),
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
@@ -91,7 +91,7 @@ class IncidentCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Icon(Icons.schedule_rounded, size: 14, color: VG.mutedForeground),
+                        Icon(Icons.schedule_rounded, size: 14, color: VG.mutedForeground),
                         const SizedBox(width: 5),
                         Text(_when(incident.startTime), style: VGText.meta),
                       ],
@@ -125,7 +125,7 @@ class IncidentCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded, color: VG.mutedForeground),
+              Icon(Icons.chevron_right_rounded, color: VG.mutedForeground),
             ],
           ),
         ),

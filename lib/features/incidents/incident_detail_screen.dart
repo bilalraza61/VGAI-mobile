@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
@@ -116,7 +117,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                 const SizedBox(height: 14),
                 _Note(
                   icon: Icons.task_alt_rounded,
-                  color: VG.green,
+                  tint: VG.green,
                   text: inc.resolution == null ? 'This incident is closed.' : 'Closed as ${inc.resolution}.',
                 ),
               ],
@@ -143,25 +144,30 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
 }
 
 class _Note extends StatelessWidget {
-  const _Note({required this.icon, required this.text, this.color = VG.mutedForeground});
+  const _Note({required this.icon, required this.text, this.tint});
   final IconData icon;
   final String text;
-  final Color color;
+
+  /// Neutral (muted) when null.
+  final Color? tint;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(VG.radius)),
-    child: Row(
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(text, style: TextStyle(color: color == VG.mutedForeground ? VG.sidebarForeground : color)),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final color = tint ?? VG.mutedForeground;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(VG.radius)),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: TextStyle(color: tint == null ? VG.sidebarForeground : color)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// What happened to the incident, in order. A real sequence, so it is drawn
@@ -237,7 +243,7 @@ class _Timeline extends StatelessWidget {
                               Text([?who, if (at != null) fullTime(at)].join(', '), style: VGText.meta),
                             ] else if (!done) ...[
                               const SizedBox(height: 3),
-                              const Text('Waiting', style: VGText.meta),
+                              Text('Waiting', style: VGText.meta),
                             ],
                           ],
                         ),
@@ -420,19 +426,34 @@ class _MediaPlaceholder extends StatelessWidget {
   );
 }
 
+/// The photo and clip viewers are black in both looks, so the status and
+/// navigation bar icons stay light there.
+const _onBlackBars = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarDividerColor: Colors.transparent,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarContrastEnforced: false,
+);
+
 class _FullImage extends StatelessWidget {
   const _FullImage({required this.url, this.headers = const {}});
   final String url;
   final Map<String, String> headers;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
-    appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-    body: InteractiveViewer(
-      maxScale: 5,
-      child: Center(
-        child: CachedNetworkImage(imageUrl: url, httpHeaders: headers, fit: BoxFit.contain),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: _onBlackBars,
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+      body: InteractiveViewer(
+        maxScale: 5,
+        child: Center(
+          child: CachedNetworkImage(imageUrl: url, httpHeaders: headers, fit: BoxFit.contain),
+        ),
       ),
     ),
   );
@@ -476,31 +497,34 @@ class _ClipPlayerState extends State<_ClipPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: const Text('Clip')),
-      body: Center(
-        child: _error != null
-            ? Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Could not play the clip.\n$_error',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _onBlackBars,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: const Text('Clip')),
+        body: Center(
+          child: _error != null
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Could not play the clip.\n$_error',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                )
+              : !_c.value.isInitialized
+              ? const CircularProgressIndicator()
+              : GestureDetector(
+                  onTap: () => setState(() => _c.value.isPlaying ? _c.pause() : _c.play()),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AspectRatio(aspectRatio: _c.value.aspectRatio, child: VideoPlayer(_c)),
+                      VideoProgressIndicator(_c, allowScrubbing: true),
+                    ],
+                  ),
                 ),
-              )
-            : !_c.value.isInitialized
-            ? const CircularProgressIndicator()
-            : GestureDetector(
-                onTap: () => setState(() => _c.value.isPlaying ? _c.pause() : _c.play()),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AspectRatio(aspectRatio: _c.value.aspectRatio, child: VideoPlayer(_c)),
-                    VideoProgressIndicator(_c, allowScrubbing: true),
-                  ],
-                ),
-              ),
+        ),
       ),
     );
   }
@@ -552,9 +576,9 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VG.sidebar,
-        border: Border(top: BorderSide(color: VG.card, width: 1.5)),
+        border: Border(top: BorderSide(color: VG.barBorder, width: 1.5)),
       ),
       child: SafeArea(
         top: false,
@@ -613,9 +637,9 @@ class _ResolveSheetState extends State<_ResolveSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Resolve incident', style: VGText.title),
+          Text('Resolve incident', style: VGText.title),
           const SizedBox(height: 4),
-          const Text('What was it?', style: VGText.meta),
+          Text('What was it?', style: VGText.meta),
           const SizedBox(height: 8),
           RadioGroup<String>(
             groupValue: _resolution,
@@ -704,7 +728,7 @@ class _NotesSectionState extends ConsumerState<_NotesSection> {
           ),
           error: (e, _) => Text('Could not load notes: ${describeError(e)}'),
           data: (list) => list.isEmpty
-              ? const Text('No notes yet. Notes can be added once the incident is resolved.', style: VGText.meta)
+              ? Text('No notes yet. Notes can be added once the incident is resolved.', style: VGText.meta)
               : Column(
                   children: [
                     for (final n in list)

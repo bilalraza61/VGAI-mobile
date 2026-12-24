@@ -196,7 +196,7 @@ class _IncidentsScreenState extends ConsumerState<IncidentsScreen> {
                 child: Container(
                   width: 7,
                   height: 7,
-                  decoration: const BoxDecoration(color: VG.amber, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: VG.amber, shape: BoxShape.circle),
                 ),
               ),
           ],
@@ -366,9 +366,9 @@ class _Pager extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: VG.sidebar,
-        border: Border(top: BorderSide(color: VG.card, width: 1.5)),
+        border: Border(top: BorderSide(color: VG.barBorder, width: 1.5)),
       ),
       child: Row(
         children: [
@@ -498,7 +498,7 @@ class _IncidentFilterSheetState extends State<_IncidentFilterSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Filter incidents', style: VGText.title),
+            Text('Filter incidents', style: VGText.title),
             const SizedBox(height: 20),
             Material(
               color: VG.muted,

@@ -4,30 +4,178 @@ import 'package:material_ui/material_ui.dart';
 
 // ---------------------------------------------------------------- theme --
 
-/// "Night watch" palette. Everything calm is cool midnight blue; everything
-/// that needs a person is warm (red, orange). The temperature of a screen
-/// tells you its state before you read a word.
-abstract final class VG {
+/// The colours of one appearance. [VG] serves whichever one is active.
+@immutable
+class VGPalette {
+  const VGPalette({
+    required this.brightness,
+    required this.background,
+    required this.sidebar,
+    required this.card,
+    required this.popover,
+    required this.muted,
+    required this.secondary,
+    required this.accent,
+    required this.foreground,
+    required this.mutedForeground,
+    required this.sidebarForeground,
+    required this.primary,
+    required this.onPrimary,
+    required this.primaryContainer,
+    required this.red,
+    required this.onRed,
+    required this.amber,
+    required this.yellow,
+    required this.green,
+    required this.purple,
+    required this.alarmInk,
+    required this.glow,
+    required this.barBorder,
+    required this.inputFill,
+    required this.chip,
+    required this.chipLabel,
+    this.controlBorder,
+  });
+
+  final Brightness brightness;
+
   // Cool, calm world.
-  static const background = Color(0xFF0C1625); // midnight: app canvas
-  static const sidebar = Color(0xFF0F1B2D); // nav bar, sticky headers
-  static const card = Color(0xFF13223A); // deck: panels, rows
-  static const popover = Color(0xFF1A2B47); // sheets, dialogs, menus
-  static const muted = Color(0xFF1C2E4A); // inputs, tracks, placeholders
-  static const secondary = Color(0xFF243957); // rails: borders, dividers
-  static const accent = Color(0xFF2C4468); // pressed / selected surfaces
-  static const foreground = Color(0xFFE9EFF7); // frost: main text
-  static const mutedForeground = Color(0xFF8DA2BE); // haze: secondary text
-  static const sidebarForeground = Color(0xFFB4C3D8);
-  static const primary = Color(0xFF7DB9FF); // signal blue: links, focus, calm state
+  final Color background; // app canvas
+  final Color sidebar; // nav bar, sticky headers
+  final Color card; // panels, rows
+  final Color popover; // sheets, dialogs, menus
+  final Color muted; // tracks, placeholders
+  final Color secondary; // borders, dividers
+  final Color accent; // pressed / selected surfaces
+  final Color foreground; // main text
+  final Color mutedForeground; // secondary text
+  final Color sidebarForeground;
+  final Color primary; // signal blue: links, focus, calm state
+  final Color onPrimary; // text and icons on primary fills
+  final Color primaryContainer;
 
   // Warm alarms and the all-clear.
-  static const red = Color(0xFFFF5D5D); // critical, active, offline
-  static const amber = Color(0xFFFF9F45); // high, acknowledged
-  static const yellow = Color(0xFFF2C94C); // medium
-  static const green = Color(0xFF3DD68C); // low, resolved, online
-  static const purple = Color(0xFFB69CFF); // fall boxes
-  static const blue = Color(0xFF7DB9FF);
+  final Color red; // critical, active, offline
+  final Color onRed; // text on red fills, such as error snack bars
+  final Color amber; // high, acknowledged
+  final Color yellow; // medium
+  final Color green; // low, resolved, online
+  final Color purple; // fall boxes
+
+  // One-off surfaces.
+  final Color alarmInk; // Home headline over the red alarm glow
+  final Color glow; // sign-in backdrop
+  final Color barBorder; // top edge of the bottom bars
+  final Color inputFill;
+  final Color chip; // unselected filter chips
+  final Color chipLabel;
+  final Color? controlBorder; // outline of inputs and chips, if any
+
+  /// "Night watch", the main look. Everything calm is cool midnight blue;
+  /// everything that needs a person is warm (red, orange). The temperature
+  /// of a screen tells you its state before you read a word.
+  static const dark = VGPalette(
+    brightness: Brightness.dark,
+    background: Color(0xFF0C1625), // midnight
+    sidebar: Color(0xFF0F1B2D),
+    card: Color(0xFF13223A), // deck
+    popover: Color(0xFF1A2B47),
+    muted: Color(0xFF1C2E4A),
+    secondary: Color(0xFF243957), // rails
+    accent: Color(0xFF2C4468),
+    foreground: Color(0xFFE9EFF7), // frost
+    mutedForeground: Color(0xFF8DA2BE), // haze
+    sidebarForeground: Color(0xFFB4C3D8),
+    primary: Color(0xFF7DB9FF),
+    onPrimary: Color(0xFF0C1625),
+    primaryContainer: Color(0xFF1D3A63),
+    red: Color(0xFFFF5D5D),
+    onRed: Color(0xFFE9EFF7),
+    amber: Color(0xFFFF9F45),
+    yellow: Color(0xFFF2C94C),
+    green: Color(0xFF3DD68C),
+    purple: Color(0xFFB69CFF),
+    alarmInk: Color(0xFFFFE3E0),
+    glow: Color(0xFF163256), // like a lit monitor in a dark room
+    barBorder: Color(0xFF13223A),
+    inputFill: Color(0xFF1C2E4A),
+    chip: Color(0xFF1C2E4A),
+    chipLabel: Colors.white,
+  );
+
+  /// "Day shift": the same layout on cool paper white, for daylight and
+  /// bright rooms. Alarm colours are deeper so text on white, and on their
+  /// own tinted pills, keeps at least 4.5:1 contrast.
+  static const light = VGPalette(
+    brightness: Brightness.light,
+    background: Color(0xFFEEF2F7),
+    sidebar: Color(0xFFFFFFFF),
+    card: Color(0xFFFFFFFF),
+    popover: Color(0xFFFFFFFF),
+    muted: Color(0xFFE6ECF3),
+    secondary: Color(0xFFD5DEE9),
+    accent: Color(0xFFC9D6E6),
+    foreground: Color(0xFF0E1A2B),
+    mutedForeground: Color(0xFF56677F),
+    sidebarForeground: Color(0xFF34445A),
+    primary: Color(0xFF1763CA),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: Color(0xFFDCE7F8),
+    red: Color(0xFFC41220),
+    onRed: Color(0xFFFFFFFF),
+    amber: Color(0xFFAB4800),
+    yellow: Color(0xFF8B5C00),
+    green: Color(0xFF05743F),
+    purple: Color(0xFF6E4AD6),
+    alarmInk: Color(0xFF9B1C1C),
+    glow: Color(0xFFD6E4F7),
+    barBorder: Color(0xFFD5DEE9),
+    inputFill: Color(0xFFFFFFFF),
+    chip: Color(0xFFFFFFFF),
+    chipLabel: Color(0xFF0E1A2B),
+    controlBorder: Color(0xFFD5DEE9),
+  );
+}
+
+/// Colours of the active appearance, plus radii and fonts.
+///
+/// Colours change when the user switches appearance in Settings, and the app
+/// then rebuilds every widget (see `VisionGuardApp`). Read them while
+/// building or painting; don't keep them in fields or constants.
+abstract final class VG {
+  static VGPalette _palette = VGPalette.dark;
+  static VGPalette get palette => _palette;
+  static bool get isLight => _palette.brightness == Brightness.light;
+  static void usePalette(VGPalette palette) => _palette = palette;
+
+  static Color get background => _palette.background;
+  static Color get sidebar => _palette.sidebar;
+  static Color get card => _palette.card;
+  static Color get popover => _palette.popover;
+  static Color get muted => _palette.muted;
+  static Color get secondary => _palette.secondary;
+  static Color get accent => _palette.accent;
+  static Color get foreground => _palette.foreground;
+  static Color get mutedForeground => _palette.mutedForeground;
+  static Color get sidebarForeground => _palette.sidebarForeground;
+  static Color get primary => _palette.primary;
+  static Color get onPrimary => _palette.onPrimary;
+
+  static Color get red => _palette.red;
+  static Color get onRed => _palette.onRed;
+  static Color get amber => _palette.amber;
+  static Color get yellow => _palette.yellow;
+  static Color get green => _palette.green;
+  static Color get purple => _palette.purple;
+  static Color get blue => _palette.primary;
+
+  static Color get alarmInk => _palette.alarmInk;
+  static Color get glow => _palette.glow;
+  static Color get barBorder => _palette.barBorder;
+
+  /// Camera frames stay dark in both appearances, like a monitor, so text
+  /// and boxes drawn over footage keep the dark palette.
+  static const monitor = VGPalette.dark;
 
   /// Radius by hierarchy: the big status panel, grouped panels, camera
   /// frames and controls. Pills are fully round.
@@ -44,7 +192,7 @@ abstract final class VG {
 /// times and counts from jittering as they change.
 abstract final class VGText {
   static const _tab = [FontFeature.tabularFigures()];
-  static const hero = TextStyle(
+  static TextStyle get hero => TextStyle(
     fontFamily: VG.display,
     fontSize: 40,
     height: 1.02,
@@ -53,7 +201,7 @@ abstract final class VGText {
     color: VG.foreground,
     fontFeatures: _tab,
   );
-  static const title = TextStyle(
+  static TextStyle get title => TextStyle(
     fontFamily: VG.display,
     fontSize: 26,
     height: 1.1,
@@ -61,14 +209,9 @@ abstract final class VGText {
     letterSpacing: -0.2,
     color: VG.foreground,
   );
-  static const section = TextStyle(
-    fontFamily: VG.display,
-    fontSize: 19,
-    height: 1.2,
-    fontWeight: FontWeight.w600,
-    color: VG.foreground,
-  );
-  static const figure = TextStyle(
+  static TextStyle get section =>
+      TextStyle(fontFamily: VG.display, fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, color: VG.foreground);
+  static TextStyle get figure => TextStyle(
     fontFamily: VG.display,
     fontSize: 30,
     height: 1,
@@ -76,9 +219,9 @@ abstract final class VGText {
     color: VG.foreground,
     fontFeatures: _tab,
   );
-  static const rowTitle = TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: VG.foreground);
-  static const meta = TextStyle(fontSize: 13, color: VG.mutedForeground, fontFeatures: _tab);
-  static const small = TextStyle(fontSize: 12, color: VG.mutedForeground, fontFeatures: _tab);
+  static TextStyle get rowTitle => TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: VG.foreground);
+  static TextStyle get meta => TextStyle(fontSize: 13, color: VG.mutedForeground, fontFeatures: _tab);
+  static TextStyle get small => TextStyle(fontSize: 12, color: VG.mutedForeground, fontFeatures: _tab);
 
   /// On-screen-display text burnt over footage, as on a CCTV monitor.
   static const osd = TextStyle(
@@ -91,12 +234,19 @@ abstract final class VGText {
   );
 }
 
-ThemeData buildTheme(Brightness _) {
-  const scheme = ColorScheme(
-    brightness: Brightness.dark,
+/// Fill of a selected filter chip or segment in both looks: solid deep blue
+/// with white text, so the choice is obvious at a glance.
+const _selectedFill = Color(0xFF2F6BC4);
+
+/// The Material theme for the active palette ([VG.palette]).
+ThemeData buildTheme() {
+  final p = VG.palette;
+  final controlSide = p.controlBorder == null ? BorderSide.none : BorderSide(color: p.controlBorder!);
+  final scheme = ColorScheme(
+    brightness: p.brightness,
     primary: VG.primary,
-    onPrimary: VG.background,
-    primaryContainer: Color(0xFF1D3A63),
+    onPrimary: p.onPrimary,
+    primaryContainer: p.primaryContainer,
     onPrimaryContainer: VG.foreground,
     secondary: VG.sidebarForeground,
     onSecondary: VG.background,
@@ -133,10 +283,10 @@ ThemeData buildTheme(Brightness _) {
           headlineSmall: VGText.title,
           titleLarge: VGText.title.copyWith(fontSize: 22),
           titleMedium: VGText.section.copyWith(fontSize: 17),
-          bodyMedium: const TextStyle(fontSize: 15, height: 1.4, color: VG.foreground),
-          bodySmall: const TextStyle(fontSize: 13, height: 1.4, color: VG.mutedForeground),
+          bodyMedium: TextStyle(fontSize: 15, height: 1.4, color: VG.foreground),
+          bodySmall: TextStyle(fontSize: 13, height: 1.4, color: VG.mutedForeground),
         ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: VG.background,
       foregroundColor: VG.foreground,
       surfaceTintColor: Colors.transparent,
@@ -173,36 +323,36 @@ ThemeData buildTheme(Brightness _) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: VG.muted,
-      hintStyle: const TextStyle(color: VG.mutedForeground),
-      labelStyle: const TextStyle(color: VG.mutedForeground),
-      floatingLabelStyle: const TextStyle(color: VG.primary),
+      fillColor: p.inputFill,
+      hintStyle: TextStyle(color: VG.mutedForeground),
+      labelStyle: TextStyle(color: VG.mutedForeground),
+      floatingLabelStyle: TextStyle(color: VG.primary),
       prefixIconColor: VG.mutedForeground,
       suffixIconColor: VG.mutedForeground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(VG.radiusFrame + 2), borderSide: BorderSide.none),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(VG.radiusFrame + 2), borderSide: controlSide),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(VG.radiusFrame + 2),
-        borderSide: BorderSide.none,
+        borderSide: controlSide,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(VG.radiusFrame + 2),
-        borderSide: const BorderSide(color: VG.primary, width: 1.5),
+        borderSide: BorderSide(color: VG.primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(VG.radiusFrame + 2),
-        borderSide: const BorderSide(color: VG.red),
+        borderSide: BorderSide(color: VG.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(VG.radiusFrame + 2),
-        borderSide: const BorderSide(color: VG.red, width: 1.5),
+        borderSide: BorderSide(color: VG.red, width: 1.5),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 52),
         backgroundColor: VG.primary,
-        foregroundColor: VG.background,
+        foregroundColor: p.onPrimary,
         textStyle: buttonText,
         shape: rounded,
       ),
@@ -211,7 +361,7 @@ ThemeData buildTheme(Brightness _) {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 52),
         foregroundColor: VG.foreground,
-        side: const BorderSide(color: VG.secondary),
+        side: BorderSide(color: VG.secondary),
         textStyle: buttonText,
         shape: rounded,
       ),
@@ -224,31 +374,34 @@ ThemeData buildTheme(Brightness _) {
     ),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: VG.sidebarForeground)),
     chipTheme: ChipThemeData(
-      backgroundColor: VG.muted,
-      // Selected chips are a solid deep blue with white text, so the choice
-      // is obvious at a glance and the text keeps strong contrast.
-      selectedColor: const Color(0xFF2F6BC4),
-      side: BorderSide.none,
-      labelStyle: const TextStyle(
-        fontFamily: VG.body,
-        fontSize: 14.5,
-        fontWeight: FontWeight.w500,
-        color: Colors.white,
-      ),
+      backgroundColor: p.chip,
+      selectedColor: _selectedFill,
+      side: WidgetStateBorderSide.resolveWith((s) => s.contains(WidgetState.selected) ? BorderSide.none : controlSide),
+      labelStyle: TextStyle(fontFamily: VG.body, fontSize: 14.5, fontWeight: FontWeight.w500, color: p.chipLabel),
       secondaryLabelStyle: const TextStyle(
         fontFamily: VG.body,
         fontSize: 14.5,
         fontWeight: FontWeight.w600,
         color: Colors.white,
       ),
-      iconTheme: const IconThemeData(color: VG.mutedForeground, size: 16),
+      iconTheme: IconThemeData(color: VG.mutedForeground, size: 16),
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        foregroundColor: VG.sidebarForeground,
+        selectedForegroundColor: Colors.white,
+        selectedBackgroundColor: _selectedFill,
+        side: BorderSide(color: VG.secondary),
+        minimumSize: const Size(0, 46),
+        textStyle: const TextStyle(fontFamily: VG.body, fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? VG.background : VG.mutedForeground,
+        (s) => s.contains(WidgetState.selected) ? p.onPrimary : VG.mutedForeground,
       ),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? VG.primary : VG.muted),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -264,35 +417,35 @@ ThemeData buildTheme(Brightness _) {
       titleTextStyle: VGText.section.copyWith(fontSize: 21),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(VG.radiusHero - 4)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: VG.popover,
       surfaceTintColor: Colors.transparent,
       dragHandleColor: VG.accent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(VG.radiusHero))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(VG.radiusHero))),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: VG.popover,
       surfaceTintColor: Colors.transparent,
-      textStyle: const TextStyle(fontFamily: VG.body, fontSize: 15, color: VG.foreground),
+      textStyle: TextStyle(fontFamily: VG.body, fontSize: 15, color: VG.foreground),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(VG.radius)),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: VG.popover,
-      contentTextStyle: const TextStyle(fontFamily: VG.body, fontSize: 14.5, color: VG.foreground),
+      contentTextStyle: TextStyle(fontFamily: VG.body, fontSize: 14.5, color: VG.foreground),
       actionTextColor: VG.primary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(VG.radius)),
     ),
-    dividerTheme: const DividerThemeData(color: VG.secondary, space: 1, thickness: 1),
-    listTileTheme: const ListTileThemeData(
+    dividerTheme: DividerThemeData(color: VG.secondary, space: 1, thickness: 1),
+    listTileTheme: ListTileThemeData(
       iconColor: VG.mutedForeground,
       titleTextStyle: TextStyle(fontFamily: VG.body, fontSize: 15.5, fontWeight: FontWeight.w500, color: VG.foreground),
       subtitleTextStyle: TextStyle(fontFamily: VG.body, fontSize: 13, color: VG.mutedForeground),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: VG.primary, linearTrackColor: VG.muted),
-    badgeTheme: const BadgeThemeData(backgroundColor: VG.red, textColor: Colors.white),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: VG.primary, linearTrackColor: VG.muted),
+    badgeTheme: BadgeThemeData(backgroundColor: VG.red, textColor: Colors.white),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: VG.popover, borderRadius: BorderRadius.circular(8)),
-      textStyle: const TextStyle(fontFamily: VG.body, color: VG.foreground, fontSize: 13),
+      textStyle: TextStyle(fontFamily: VG.body, color: VG.foreground, fontSize: 13),
     ),
   );
 }
@@ -535,20 +688,25 @@ class _ViewfinderPainter extends CustomPainter {
 
 /// The recording lamp from a camera's on-screen display.
 class RecDot extends StatelessWidget {
-  const RecDot({super.key, this.color = VG.red, this.size = 8});
-  final Color color;
+  const RecDot({super.key, this.color, this.size = 8});
+
+  /// Defaults to [VG.red].
+  final Color? color;
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: color,
-      shape: BoxShape.circle,
-      boxShadow: [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: size)],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final c = color ?? VG.red;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: c,
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.6), blurRadius: size)],
+      ),
+    );
+  }
 }
 
 /// Full-area message for empty lists and errors: what happened, and what to do.
@@ -572,7 +730,7 @@ class MessageView extends StatelessWidget {
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(color: VG.card, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: VG.card, shape: BoxShape.circle),
                 child: Icon(icon, size: 28, color: VG.mutedForeground),
               ),
               const SizedBox(height: 16),
@@ -582,7 +740,7 @@ class MessageView extends StatelessWidget {
                 Text(
                   message!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: VG.mutedForeground, fontSize: 14, height: 1.45),
+                  style: TextStyle(color: VG.mutedForeground, fontSize: 14, height: 1.45),
                 ),
               ],
               if (onRetry != null) ...[
@@ -619,7 +777,7 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(message, style: error ? TextStyle(color: VG.onRed) : null),
         backgroundColor: error ? scheme.error : null,
         behavior: SnackBarBehavior.floating,
       ),

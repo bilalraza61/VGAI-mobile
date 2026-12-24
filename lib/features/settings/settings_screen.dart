@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/appearance.dart';
 import '../../core/auth_controller.dart';
 import '../../core/providers.dart';
 import '../../core/push_service.dart';
@@ -84,6 +85,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final auth = ref.watch(authProvider);
     final profile = auth.profile;
     final server = ref.watch(serverUrlProvider);
+    final appearance = ref.watch(appearanceProvider);
     final push = PushService.instance;
     final theme = Theme.of(context);
 
@@ -194,6 +196,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         setState(() {});
                       }
                     : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _label(context, 'Appearance'),
+          Panel(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SegmentedButton<Appearance>(
+                      segments: [
+                        for (final a in Appearance.values)
+                          ButtonSegment(value: a, icon: Icon(a.icon, size: 18), label: Text(a.label)),
+                      ],
+                      selected: {appearance},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (picked) => ref.read(appearanceProvider.notifier).set(picked.single),
+                    ),
+                    const SizedBox(height: 10),
+                    Text("Auto follows your phone's dark mode setting.", style: VGText.meta),
+                  ],
+                ),
               ),
             ],
           ),

@@ -21,12 +21,8 @@ class _AuthScaffold extends StatelessWidget {
       extendBodyBehindAppBar: true,
       body: DecoratedBox(
         // A faint blue glow behind the logo, like a lit monitor in a dark room.
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.75),
-            radius: 0.9,
-            colors: [Color(0xFF163256), VG.background],
-          ),
+        decoration: BoxDecoration(
+          gradient: RadialGradient(center: const Alignment(0, -0.75), radius: 0.9, colors: [VG.glow, VG.background]),
         ),
         child: SafeArea(
           child: Center(
@@ -44,7 +40,7 @@ class _AuthScaffold extends StatelessWidget {
                     Text(
                       subtitle,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: VG.sidebarForeground, fontSize: 15, height: 1.45),
+                      style: TextStyle(color: VG.sidebarForeground, fontSize: 15, height: 1.45),
                     ),
                     const SizedBox(height: 32),
                     child,
@@ -175,7 +171,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('No account?', style: TextStyle(color: VG.mutedForeground)),
+                  Text('No account?', style: TextStyle(color: VG.mutedForeground)),
                   TextButton(onPressed: () => context.push('/register'), child: const Text('Request access')),
                 ],
               ),

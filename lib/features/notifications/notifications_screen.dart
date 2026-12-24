@@ -64,7 +64,7 @@ class NotificationBell extends ConsumerWidget {
       onPressed: () => context.push('/notifications'),
       style: IconButton.styleFrom(
         backgroundColor: VG.card,
-        side: const BorderSide(color: VG.secondary),
+        side: BorderSide(color: VG.secondary),
       ),
       icon: Badge(
         isLabelVisible: open > 0,
@@ -376,7 +376,7 @@ class _NotificationTile extends StatelessWidget {
               children: [
                 Text(timeAgo(incident.startTime), style: VGText.small),
                 const SizedBox(height: 6),
-                if (isNew) const RecDot(color: VG.primary, size: 8) else const SizedBox(height: 8),
+                if (isNew) RecDot(color: VG.primary, size: 8) else const SizedBox(height: 8),
               ],
             ),
           ],
@@ -438,7 +438,7 @@ class _FilterSheetState extends State<_FilterSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Filter alerts', style: VGText.title),
+            Text('Filter alerts', style: VGText.title),
             const SizedBox(height: 20),
             _group(
               'Severity',

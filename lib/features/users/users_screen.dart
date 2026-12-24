@@ -260,7 +260,7 @@ class _UserTileState extends ConsumerState<_UserTile> {
                         child: const Text('Approve'),
                       )
               else
-                const Icon(Icons.chevron_right, color: VG.mutedForeground),
+                Icon(Icons.chevron_right, color: VG.mutedForeground),
             ],
           ),
         ),
@@ -341,7 +341,7 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Edit user', style: VGText.title),
+            Text('Edit user', style: VGText.title),
             Text(widget.user.email, style: theme.textTheme.bodySmall),
             const SizedBox(height: 16),
             TextField(
@@ -358,7 +358,7 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
               onChanged: locked ? null : (v) => setState(() => _active = v),
             ),
             const Divider(),
-            const Text('Role', style: VGText.rowTitle),
+            Text('Role', style: VGText.rowTitle),
             RadioGroup<String>(
               groupValue: _role,
               onChanged: (v) {
