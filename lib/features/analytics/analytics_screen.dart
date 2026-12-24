@@ -407,9 +407,10 @@ class _TypeColumns extends StatelessWidget {
 
 // ------------------------------------------------------------ confidence --
 
-/// Confidence of the latest detections, oldest to newest: one lollipop each,
-/// on a 0–100% scale with the 50% false-positive line. The headline is the
-/// average; tap any detection to see what it was and when.
+/// Confidence of the latest detections, oldest to newest, as a line on a
+/// 0–100% scale with the 50% false-positive line. The line turns amber where
+/// it dips under that line. The headline is the average; tap or drag along
+/// the chart to see any detection and when it happened.
 class _ConfidenceChart extends StatefulWidget {
   const _ConfidenceChart({required this.points});
   final List<ConfidencePoint> points;
@@ -421,13 +422,7 @@ class _ConfidenceChart extends StatefulWidget {
 class _ConfidenceChartState extends State<_ConfidenceChart> {
   int? _picked; // null = the latest detection
 
-  static const _plotHeight = 150.0;
-
-  int _indexAt(double dx, double width) {
-    final n = widget.points.length;
-    final step = (width - _ConfidencePainter.left) / n;
-    return ((dx - _ConfidencePainter.left) / step).floor().clamp(0, n - 1);
-  }
+  static const _plotHeight = 156.0;
 
   @override
   Widget build(BuildContext context) {
@@ -514,17 +509,28 @@ class _ConfidenceChartState extends State<_ConfidenceChart> {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, c) {
-            void pick(Offset o) => setState(() => _picked = _indexAt(o.dx, c.maxWidth));
+            void pick(Offset o) =>
+                setState(() => _picked = _ConfidencePainter.indexAt(o.dx, points.length, c.maxWidth));
+            // Painted text does not inherit the page's font, so hand it over.
+            final label = DefaultTextStyle.of(context).style.merge(VGText.small.copyWith(fontSize: 11));
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => pick(d.localPosition),
               onHorizontalDragUpdate: (d) => pick(d.localPosition),
-              child: CustomPaint(
-                size: Size(c.maxWidth, _plotHeight),
-                painter: _ConfidencePainter(
-                  values: [for (final p in points) p.confidence],
-                  picked: picked,
-                  label: VGText.small.copyWith(fontSize: 11),
+              // The line draws itself in once, left to right, when the chart
+              // first appears; live updates after that just repaint.
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (_, reveal, _) => CustomPaint(
+                  size: Size(c.maxWidth, _plotHeight),
+                  painter: _ConfidencePainter(
+                    values: [for (final p in points) p.confidence],
+                    picked: picked,
+                    label: label,
+                    reveal: reveal,
+                  ),
                 ),
               ),
             );
@@ -546,8 +552,8 @@ class _ConfidenceChartState extends State<_ConfidenceChart> {
           spacing: 18,
           runSpacing: 6,
           children: [
-            _Key(hollow: false, text: 'Detection'),
-            _Key(hollow: true, text: 'Below 50%, likely a false positive'),
+            _Key(ring: false, text: 'Confidence'),
+            _Key(ring: true, text: 'Below 50%, likely a false positive'),
           ],
         ),
       ],
@@ -556,23 +562,30 @@ class _ConfidenceChartState extends State<_ConfidenceChart> {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.hollow, required this.text});
-  final bool hollow;
+  const _Key({required this.ring, required this.text});
+
+  /// An amber ring (a detection under the line), else a short stretch of the line.
+  final bool ring;
   final String text;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 9,
-        height: 9,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: hollow ? null : VG.primary,
-          border: hollow ? Border.all(color: VG.amber, width: 2) : null,
-        ),
-      ),
+      ring
+          ? Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: VG.amber, width: 2),
+              ),
+            )
+          : Container(
+              width: 14,
+              height: 2.5,
+              decoration: BoxDecoration(color: VG.primary, borderRadius: BorderRadius.circular(2)),
+            ),
       const SizedBox(width: 6),
       Flexible(child: Text(text, style: VGText.small)),
     ],
@@ -580,24 +593,86 @@ class _Key extends StatelessWidget {
 }
 
 class _ConfidencePainter extends CustomPainter {
-  _ConfidencePainter({required this.values, required this.picked, required this.label});
+  _ConfidencePainter({required this.values, required this.picked, required this.label, this.reveal = 1});
   final List<double> values;
   final int picked;
   final TextStyle label;
 
+  /// How much of the line is drawn, 0 to 1, for the draw-in.
+  final double reveal;
+
+  /// Room for the scale on the left, and for the picked dot at the edges.
   static const left = 34.0;
+  static const _inset = 6.0;
+  static const _right = 10.0;
+  static const _top = 10.0;
+  static const _bottom = 8.0;
+
+  /// Where detection [i] of [n] sits across a chart [width] wide: the oldest
+  /// at the left edge, the newest at the right.
+  static double xAt(int i, int n, double width) {
+    final from = left + _inset, to = width - _right;
+    return n == 1 ? (from + to) / 2 : from + (to - from) * i / (n - 1);
+  }
+
+  /// The detection nearest to [dx], so a tap anywhere picks one.
+  static int indexAt(double dx, int n, double width) {
+    if (n <= 1) return 0;
+    final from = left + _inset, to = width - _right;
+    return ((dx - from) / (to - from) * (n - 1)).round().clamp(0, n - 1);
+  }
+
+  /// A smooth curve through [p] that never overshoots the points (monotone
+  /// cubic), so it cannot suggest a value above 100% or one nobody measured.
+  static Path _curve(List<Offset> p) {
+    final path = Path()..moveTo(p.first.dx, p.first.dy);
+    final n = p.length;
+    final d = [for (var i = 0; i < n - 1; i++) (p[i + 1].dy - p[i].dy) / (p[i + 1].dx - p[i].dx)];
+    final m = List<double>.filled(n, 0);
+    m[0] = d[0];
+    m[n - 1] = d[n - 2];
+    for (var i = 1; i < n - 1; i++) {
+      m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    }
+    for (var i = 0; i < n - 1; i++) {
+      if (d[i] == 0) {
+        m[i] = 0;
+        m[i + 1] = 0;
+        continue;
+      }
+      final a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+      if (s > 9) {
+        final t = 3 / math.sqrt(s);
+        m[i] = t * a * d[i];
+        m[i + 1] = t * b * d[i];
+      }
+    }
+    for (var i = 0; i < n - 1; i++) {
+      final h = (p[i + 1].dx - p[i].dx) / 3;
+      path.cubicTo(
+        p[i].dx + h,
+        p[i].dy + m[i] * h,
+        p[i + 1].dx - h,
+        p[i + 1].dy - m[i + 1] * h,
+        p[i + 1].dx,
+        p[i + 1].dy,
+      );
+    }
+    return path;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    const top = 8.0;
-    final h = size.height - top - 2;
-    double y(double v) => top + h * (1 - v.clamp(0.0, 1.0));
+    final h = size.height - _top - _bottom;
+    double y(double v) => _top + h * (1 - v.clamp(0.0, 1.0));
+    final n = values.length;
+    final plot = Rect.fromLTRB(0, y(1), size.width, y(0));
 
-    // Solid hairline grid with the scale on the left.
+    // Hairlines at 0 and 100%, with the scale on the left.
     final grid = Paint()
-      ..color = VG.secondary.withValues(alpha: 0.7)
+      ..color = VG.secondary
       ..strokeWidth = 1;
-    for (final v in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+    for (final v in const [0.0, 0.5, 1.0]) {
       if (v != 0.5) canvas.drawLine(Offset(left, y(v)), Offset(size.width, y(v)), grid);
       final tp = TextPainter(
         text: TextSpan(text: '${(v * 100).round()}%', style: label),
@@ -606,42 +681,77 @@ class _ConfidencePainter extends CustomPainter {
       tp.paint(canvas, Offset(0, y(v) - tp.height / 2));
     }
 
-    // The 50% false-positive line: dashed, because it is a threshold.
-    final dash = Paint()
-      ..color = VG.amber.withValues(alpha: 0.8)
-      ..strokeWidth = 1.5;
-    for (var dx = left; dx < size.width; dx += 8) {
-      canvas.drawLine(Offset(dx, y(0.5)), Offset(math.min(dx + 4, size.width), y(0.5)), dash);
+    final pts = [for (var i = 0; i < n; i++) Offset(xAt(i, n, size.width), y(values[i]))];
+
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(0, 0, left + (size.width - left) * reveal, size.height));
+
+    // Where the reader is looking.
+    final px = pts[picked].dx;
+    canvas.drawLine(
+      Offset(px, y(1) - 4),
+      Offset(px, y(0)),
+      Paint()
+        ..color = VG.foreground.withValues(alpha: 0.18)
+        ..strokeWidth = 1,
+    );
+
+    final line = n > 1 ? _curve(pts) : null;
+    if (line != null) {
+      // A soft wash under the line, fading out toward zero.
+      final area = Path.from(line)
+        ..lineTo(pts.last.dx, y(0))
+        ..lineTo(pts.first.dx, y(0))
+        ..close();
+      canvas.drawPath(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [VG.primary.withValues(alpha: 0.26), VG.primary.withValues(alpha: 0)],
+          ).createShader(plot),
+      );
     }
 
-    final n = values.length;
-    final step = (size.width - left) / n;
-    for (var i = 0; i < n; i++) {
-      final x = left + step * (i + 0.5);
-      final v = values[i];
-      final isPicked = i == picked;
-      final isLow = v < 0.5;
+    // The 50% false-positive line: dashed, because it is a threshold; over the
+    // wash, under the data line.
+    final dash = Paint()
+      ..color = VG.mutedForeground
+      ..strokeWidth = 1.5;
+    for (var dx = left; dx < size.width; dx += 10) {
+      canvas.drawLine(Offset(dx, y(0.5)), Offset(math.min(dx + 6, size.width), y(0.5)), dash);
+    }
 
-      if (isPicked) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(x - step / 2 + 1, top - 6, step - 2, h + 8), const Radius.circular(6)),
-          Paint()..color = VG.foreground.withValues(alpha: 0.06),
-        );
-      }
-      // Stem from the baseline, then the head with a surface ring.
-      canvas.drawLine(
-        Offset(x, y(0)),
-        Offset(x, y(v)),
+    if (line != null) {
+      // Blue above the threshold, amber wherever it dips under it.
+      final split = (y(0.5) - plot.top) / plot.height;
+      canvas.drawPath(
+        line,
         Paint()
-          ..color = (isLow ? VG.amber : VG.primary).withValues(alpha: isPicked ? 0.8 : 0.4)
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: const [VG.primary, VG.primary, VG.amber, VG.amber],
+            stops: [0, split, split, 1],
+          ).createShader(plot)
+          ..style = PaintingStyle.stroke
           ..strokeWidth = 2
+          ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round,
       );
-      final r = isPicked ? 6.0 : 4.5;
-      canvas.drawCircle(Offset(x, y(v)), r + 2, Paint()..color = VG.card);
+    }
+
+    // Detections under 50% are amber rings; the picked one is a solid dot.
+    // Each sits on a ring of the card colour so it stays clear of the line.
+    for (var i = 0; i < n; i++) {
+      final isPicked = i == picked, isLow = values[i] < 0.5;
+      if (!isPicked && !isLow) continue;
+      final r = isPicked ? 5.5 : 4.5;
+      canvas.drawCircle(pts[i], r + 2, Paint()..color = VG.card);
       if (isLow) {
         canvas.drawCircle(
-          Offset(x, y(v)),
+          pts[i],
           r - 1,
           Paint()
             ..color = VG.amber
@@ -649,14 +759,17 @@ class _ConfidencePainter extends CustomPainter {
             ..strokeWidth = 2,
         );
       } else {
-        canvas.drawCircle(Offset(x, y(v)), r, Paint()..color = VG.primary);
+        canvas.drawCircle(pts[i], r, Paint()..color = VG.primary);
       }
     }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_ConfidencePainter old) =>
       old.picked != picked ||
+      old.reveal != reveal ||
+      old.label != label ||
       old.values.length != values.length ||
       !List.generate(values.length, (i) => old.values[i] == values[i]).every((e) => e);
 }
